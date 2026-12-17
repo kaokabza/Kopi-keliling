@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pedagang Kopi Keliling: The Adventure</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap');
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #e9c9a6;
+      touch-action: none;
+    }
+    #game-canvas-wrap { position: fixed; inset: 0; z-index: 1; }
+    #game-canvas-wrap canvas { display: block; width: 100%; height: 100%; }
+    .glass {
+      background: rgba(255, 248, 236, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(120, 72, 32, 0.18);
+      box-shadow: 0 8px 24px rgba(58, 30, 12, 0.14);
+    }
+    .btn-action { transition: transform 0.12s ease, filter 0.12s ease; }
+    .btn-action:active { transform: scale(0.94); }
+    .btn-action:disabled { opacity: 0.45; filter: grayscale(0.5); }
+    @keyframes floatToast {
+      0% { opacity: 0; transform: translate(-50%, 10px); }
+      15% { opacity: 1; transform: translate(-50%, 0); }
+      85% { opacity: 1; transform: translate(-50%, 0); }
+      100% { opacity: 0; transform: translate(-50%, -10px); }
+    }
+    .toast-anim { animation: floatToast 2.8s ease forwards; }
+  </style>
+</head>
+<body>
+
+  <!-- Container Canvas 3D -->
+  <div id="game-canvas-wrap"></div>
+
+  <!-- Error Fallback Overlay -->
+  <div id="error-overlay" class="hidden fixed inset-0 z-[100000] flex items-center justify-center bg-stone-900/90 p-6">
+    <div class="max-w-sm w-full bg-white rounded-3xl p-6 text-center shadow-2xl">
+      <div class="text-4xl mb-2">⚠️</div>
+      <h2 class="text-lg font-extrabold text-stone-900 mb-2">Gagal Memuat Dunia 3D</h2>
+      <p id="error-message" class="text-xs text-stone-600 mb-4 leading-relaxed"></p>
+      <button type="button" onclick="location.reload()" class="w-full py-3 rounded-2xl bg-amber-600 text-white font-bold text-sm">Muat Ulang</button>
+    </div>
+  </div>
+
+  <!-- Layar Awal (#start-screen) -->
+  <div id="start-screen" style="z-index: 99999; pointer-events: auto;" class="fixed inset-0 flex flex-col items-center justify-center p-5 bg-gradient-to-b from-amber-900/80 via-amber-800/70 to-stone-950/90 backdrop-blur-sm">
+    <div class="w-full max-w-md glass rounded-3xl p-6 text-center shadow-2xl">
+      <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-700 text-3xl shadow-lg mb-3">☕</div>
+      <h1 class="text-2xl font-black text-amber-950 leading-tight">Pedagang Kopi Keliling</h1>
+      <p class="text-xs font-extrabold tracking-widest uppercase text-amber-700 mt-0.5 mb-3">The Adventure</p>
+      <p class="text-xs text-amber-950/80 leading-relaxed mb-5">
+        Mulai dari pedagang asongan hingga jadi Juragan Ruko! Jelajahi Kota, Kampung, Pasar, Area Jajanan, dan Tempat Misterius. Hati-hati—ada preman menyamar di antara warga!
+      </p>
+      <div class="grid grid-cols-3 gap-2 mb-5 text-[10px] font-bold text-amber-950">
+        <div class="bg-amber-500/15 rounded-xl p-2">🕹️ WASD / Joystick</div>
+        <div class="bg-amber-500/15 rounded-xl p-2">🎥 Geser Kamera</div>
+        <div class="bg-amber-500/15 rounded-xl p-2">🎲 Gacha Mood</div>
+      </div>
+      <button
+        id="btn-start"
+        type="button"
+        onclick="window.startGame()"
+        style="pointer-events: auto;"
+        class="btn-action w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-600 to-orange-600 text-white font-black text-base shadow-lg shadow-amber-900/30 cursor-pointer">
+        Mulai Jualan (PLAY)
+      </button>
+    </div>
+  </div>
+
+  <!-- HUD Kiri Atas -->
+  <div id="hud-left" class="hidden fixed top-3 left-3 z-30 w-[235px] sm:w-[260px] glass rounded-2xl p-3 text-amber-950">
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div id="ui-career" class="text-[11px] font-black truncate">Pedagang Asongan</div>
+        <div id="ui-zone" class="text-[10px] font-bold text-amber-800/80">📍 Kampung</div>
+      </div>
+      <div id="ui-pow" class="text-[10px] font-extrabold bg-amber-950/10 px-2 py-0.5 rounded-full">⚔️ 10</div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-1.5 mt-2 text-[11px] font-extrabold">
+      <div class="bg-emerald-500/15 text-emerald-950 rounded-xl px-2 py-1">💰 <span id="ui-money">Rp 25.000</span></div>
+      <div class="bg-amber-600/15 text-amber-950 rounded-xl px-2 py-1">☕ <span id="ui-stock">10 cup</span></div>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 mt-1.5 text-[10px] font-bold">
+      <span id="ui-debt-wrap" class="hidden text-rose-800 bg-rose-500/15 px-2 py-0.5 rounded-full">Hutang: <span id="ui-debt">Rp 0</span></span>
+      <span class="text-amber-900/85 bg-amber-950/10 px-2 py-0.5 rounded-full">♻️ Rongsok: <span id="ui-scrap">0</span></span>
+    </div>
+
+    <!-- Indikator Gacha Mood Pasar -->
+    <div class="mt-1.5 flex items-center justify-between gap-2 text-[10px] font-bold">
+      <span id="ui-mood" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-950">🌤️ Normal (60%)</span>
+      <span id="ui-mood-timer" class="text-amber-900/75">45d</span>
+    </div>
+
+    <!-- Bar Stamina & Lapar -->
+    <div class="mt-2 space-y-1.5 text-[10px] font-bold">
+      <div>
+        <div class="flex justify-between mb-0.5"><span>⚡ Stamina</span><span id="ui-stam-txt">100%</span></div>
+        <div class="w-full h-1.5 bg-amber-950/15 rounded-full overflow-hidden">
+          <div id="ui-stam-bar" class="h-full bg-sky-500 rounded-full transition-all" style="width:100%"></div>
+        </div>
+      </div>
+      <div>
+        <div class="flex justify-between mb-0.5"><span>🍜 Lapar</span><span id="ui-hung-txt">100%</span></div>
+        <div class="w-full h-1.5 bg-amber-950/15 rounded-full overflow-hidden">
+          <div id="ui-hung-bar" class="h-full bg-emerald-500 rounded-full transition-all" style="width:100%"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-2 gap-1.5 mt-2.5">
+      <button type="button" onclick="window.openUpgradeModal()" class="btn-action py-1.5 rounded-xl bg-amber-700 text-white text-[10px] font-extrabold cursor-pointer">⬆️ Upgrade</button>
+      <button type="button" onclick="window.openZoneModal()" class="btn-action py-1.5 rounded-xl bg-stone-700 text-white text-[10px] font-extrabold cursor-pointer">🧭 Zona</button>
+    </div>
+    <button type="button" onclick="window.drinkOwnCoffee()" class="btn-action w-full mt-1.5 py-1.5 rounded-xl bg-amber-900/15 hover:bg-amber-900/25 text-amber-950 text-[10px] font-extrabold cursor-pointer">
+      ☕ Minum Kopi (+25⚡, -1 cup)
+    </button>
+  </div>
+
+  <!-- Kontrol Kamera Kanan Atas (Tanpa Minimap / Radar) -->
+  <div id="cam-controls" class="hidden fixed top-3 right-3 z-30 flex flex-col items-end gap-1.5">
+    <div class="flex items-center gap-1">
+      <button id="btn-cam-lock" type="button" class="glass rounded-xl px-2.5 py-1.5 text-[10px] font-extrabold text-amber-950 cursor-pointer">
+        🔓 Bebas
+      </button>
+      <button id="btn-cam-reset" type="button" class="glass rounded-xl px-2 py-1.5 text-[10px] font-extrabold text-amber-950 cursor-pointer" title="Reset Kamera">
+        ⟲
+      </button>
+    </div>
+    <div class="flex items-center gap-1">
+      <button id="btn-zoom-in" type="button" class="glass rounded-xl w-8 h-7 text-xs font-extrabold text-amber-950 cursor-pointer flex items-center justify-center">+</button>
+      <button id="btn-zoom-out" type="button" class="glass rounded-xl w-8 h-7 text-xs font-extrabold text-amber-950 cursor-pointer flex items-center justify-center">−</button>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast-container" class="pointer-events-none fixed top-20 left-1/2 z-50 w-full max-w-xs"></div>
+
+  <!-- Prompt Kontekstual Tengah Bawah -->
+  <div id="prompt-box" class="hidden fixed bottom-28 left-1/2 -translate-x-1/2 z-30 glass rounded-2xl px-3.5 py-2 text-center shadow-lg max-w-[90vw]">
+    <div id="prompt-text" class="text-[11px] font-extrabold text-amber-950 whitespace-nowrap"></div>
+  </div>
+
+  <!-- Joystick Virtual Kiri Bawah -->
+  <div id="joystick-wrap" class="hidden fixed bottom-5 left-5 z-30 w-28 h-28 rounded-full glass flex items-center justify-center touch-none">
+    <div id="joystick-knob" class="w-11 h-11 rounded-full bg-amber-700/90 border-2 border-amber-200 shadow-md transition-transform duration-75"></div>
+  </div>
+
+  <!-- Tombol Aksi Kanan Bawah -->
+  <div id="action-wrap" class="hidden fixed bottom-5 right-5 z-30 flex flex-col items-end gap-2">
+    <button id="btn-rest-action" type="button" onclick="window.restBriefly()" class="hidden btn-action glass px-4 py-2 rounded-2xl text-[11px] font-black text-sky-950 shadow-md cursor-pointer">
+      😴 Istirahat (+40⚡, -10🍜)
+    </button>
+    <button id="btn-side-action" type="button" onclick="window.triggerSideAction()" class="hidden btn-action glass px-4 py-2 rounded-2xl text-[11px] font-black text-amber-950 shadow-md cursor-pointer">
+      Bantu Lapak
+    </button>
+    <button id="btn-main-action" type="button" onclick="window.triggerMainAction()" class="btn-action w-20 h-20 rounded-full bg-gradient-to-br from-amber-600 to-orange-700 text-white font-black text-xs shadow-xl border-2 border-amber-200/80 flex flex-col items-center justify-center gap-0.5 cursor-pointer">
+      <span id="btn-action-icon" class="text-xl">☕</span>
+      <span id="btn-action-label" class="text-[10px]">Aksi</span>
+    </button>
+  </div>
+
+  <!-- Modal Dialog Pelanggan / NPC -->
+  <div id="dialog-modal" class="hidden fixed inset-x-0 bottom-4 z-50 flex justify-center px-3 pointer-events-none">
+    <div class="w-full max-w-md glass rounded-3xl p-4 pointer-events-auto shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div id="dlg-avatar" class="w-12 h-12 rounded-2xl bg-amber-500/20 flex items-center justify-center text-2xl shrink-0">😊</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span id="dlg-name" class="text-xs font-black text-amber-950">Warga</span>
+            <span id="dlg-tag" class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-950">Pesan Kopi</span>
+          </div>
+          <p id="dlg-text" class="text-xs text-amber-950/90 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="mt-3 flex justify-end">
+        <button type="button" onclick="window.closeDialog()" class="btn-action px-4 py-1.5 rounded-xl bg-amber-700 text-white text-xs font-extrabold cursor-pointer">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Konfrontasi Preman -->
+  <div id="preman-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm glass rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center gap-3 mb-2">
+        <div id="prm-icon" class="w-12 h-12 rounded-2xl bg-rose-500/20 flex items-center justify-center text-2xl">😠</div>
+        <div>
+          <h3 id="prm-name" class="text-sm font-black text-rose-950">Preman Kelas Teri</h3>
+          <p id="prm-pow" class="text-[10px] font-bold text-rose-800">Kekuatan: 12</p>
+        </div>
+      </div>
+      <p id="prm-text" class="text-xs text-amber-950/90 leading-relaxed mb-4"></p>
+      <div id="prm-buttons" class="flex flex-col gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Modal Pasar (Restock / Kasbon / Jual Rongsok / Kerja) -->
+  <div id="pasar-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm glass rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-black text-amber-950">🛒 Pasar Grosir</h3>
+        <button type="button" onclick="window.closePasarModal()" class="text-xs font-black text-amber-900/70 px-2 py-1 cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-2">
+        <button type="button" onclick="window.buyStock(5, 12500)" class="btn-action w-full flex items-center justify-between p-3 rounded-2xl bg-emerald-600/15 hover:bg-emerald-600/25 text-left cursor-pointer">
+          <div><div class="text-xs font-black text-emerald-950">Beli 5 Cup Kopi</div><div class="text-[10px] text-emerald-900/70">Stok modal hemat</div></div>
+          <span class="text-xs font-black text-emerald-900">Rp 12.500</span>
+        </button>
+        <button type="button" onclick="window.buyStock(15, 34000)" class="btn-action w-full flex items-center justify-between p-3 rounded-2xl bg-amber-600/15 hover:bg-amber-600/25 text-left cursor-pointer">
+          <div><div class="text-xs font-black text-amber-950">Beli 15 Cup Kopi</div><div class="text-[10px] text-amber-900/70">Lebih murah per cup</div></div>
+          <span class="text-xs font-black text-amber-900">Rp 34.000</span>
+        </button>
+        <button type="button" onclick="window.takeKasbon()" class="btn-action w-full flex items-center justify-between p-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-left cursor-pointer">
+          <div><div class="text-xs font-black text-rose-950">Kasbon 5 Cup Darurat</div><div class="text-[10px] text-rose-900/70">Potong 40% tiap jualan</div></div>
+          <span class="text-xs font-black text-rose-800">Utang 15rb</span>
+        </button>
+        <button type="button" onclick="window.sellScrap()" class="btn-action w-full flex items-center justify-between p-3 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 text-left cursor-pointer">
+          <div><div class="text-xs font-black text-sky-950">Jual Semua Rongsok</div><div class="text-[10px] text-sky-900/70">Rp 4.000 per barang</div></div>
+          <span id="pasar-scrap-val" class="text-xs font-black text-sky-900">0 brg</span>
+        </button>
+        <button type="button" onclick="window.doSideJob('Pasar')" class="btn-action w-full flex items-center justify-between p-3 rounded-2xl bg-stone-500/15 hover:bg-stone-500/25 text-left cursor-pointer">
+          <div><div class="text-xs font-black text-stone-950">Bantu Angkat Barang</div><div class="text-[10px] text-stone-800/70">Stamina -15</div></div>
+          <span class="text-xs font-black text-emerald-800">+Rp 12.000</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Upgrade Karir -->
+  <div id="upgrade-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm glass rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-black text-amber-950">⬆️ Upgrade Karir & Kendaraan</h3>
+        <button type="button" onclick="window.closeUpgradeModal()" class="text-xs font-black text-amber-900/70 px-2 py-1 cursor-pointer">✕</button>
+      </div>
+      <div id="upgrade-list" class="space-y-2 max-h-[60vh] overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Modal Teleport Zona -->
+  <div id="zone-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
+    <div class="w-full max-w-sm glass rounded-3xl p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-black text-amber-950">🧭 Pilih Zona</h3>
+        <button type="button" onclick="window.closeZoneModal()" class="text-xs font-black text-amber-900/70 px-2 py-1 cursor-pointer">✕</button>
+      </div>
+      <div id="zone-list" class="grid grid-cols-1 gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- ERROR HANDLER ---
+      function showFatalError(msg) {
+        var el = document.getElementById('error-overlay');
+        var txt = document.getElementById('error-message');
+        if (txt) txt.textContent = msg;
+        if (el) el.classList.remove('hidden');
+      }
+
+      if (typeof THREE === 'undefined') {
+        showFatalError('Library Three.js gagal dimuat dari CDN. Pastikan koneksi internet aktif lalu muat ulang halaman.');
+        return;
+      }
+
+      // --- DATA KONFIGURASI GAME ---
+      var CAREERS = [
+        { name: 'Pedagang Asongan', cost: 0,       price: 5000,  pow: 10, speed: 9.5 },
+        { name: 'Sepeda Kopi',      cost: 75000,   price: 6000,  pow: 16, speed: 12.0 },
+        { name: 'Gerobak Kecil',    cost: 180000,  price: 7500,  pow: 22, speed: 10.5 },
+        { name: 'Gerobak Listrik',  cost: 350000,  price: 9000,  pow: 30, speed: 13.5 },
+        { name: 'Mobil Kopi',       cost: 750000,  price: 12000, pow: 42, speed: 15.5 },
+        { name: 'Juragan Ruko',     cost: 1500000, price: 15000, pow: 65, speed: 16.0 }
+      ];
+
+      var ZONES = [
+        { name: 'Kampung',          icon: '🏡', x: 0,   z: 28 },
+        { name: 'Pasar',            icon: '🛒', x: -34, z: 0 },
+        { name: 'Area Jajanan',     icon: '🍜', x: 34,  z: 4 },
+        { name: 'Kota',             icon: '🏙️', x: 0,   z: -56 },
+        { name: 'Tempat Misterius', icon: '🌫️', x: -48, z: -64 }
+      ];
+
+      var NPC_SHIRT_COLORS = [0x3b82f6, 0x10b981, 0xf59e0b, 0xec4899, 0x6366f1];
+
+      var ORDER_DIALOGS = [
+        'Bang, kopi susu gula aren satu ya, jangan terlalu manis.',
+        'Pas banget lagi ngantuk nih! Pesen kopi hitam panas satu bang.',
+        'Kopi dinginnya dong bang, cuaca lagi gerah banget.',
+        'Satu cup aja bang, buat temen lembur sore ini.',
+        'Wah aroma kopinya wangi banget! Boleh satu bang.'
+      ];
+
+      var REJECT_DIALOGS = [
+        'Lagi bokek bang, tanggal tua nih.',
+        'Maaf bang, baru aja minum kopi barusan.',
+        'Ntar dulu ya bang, lagi buru-buru.',
+        'Wah lagi diet gula nih bang, lain kali ya.',
+        'Lagi kenyang banget bang, makasih tawarinnya.'
+      ];
+
+      var MARKET_MOODS = [
+        { id: 'sepi',   label: '🥶 Lagi Sepi',     chance: 0.25, cls: 'bg-sky-500/20 text-sky-950' },
+        { id: 'agak',   label: '😐 Agak Sepi',     chance: 0.40, cls: 'bg-stone-500/20 text-stone-900' },
+        { id: 'normal', label: '🌤️ Normal',        chance: 0.60, cls: 'bg-amber-500/20 text-amber-950' },
+        { id: 'gacor',  label: '🔥 Gacor / Rame!', chance: 0.85, cls: 'bg-emerald-500/25 text-emerald-950' }
+      ];
+
+      // --- STATE UTAMA ---
+      var state = {
+        started: false,
+        pausedByModal: false,
+        money: 25000,
+        stock: 10,
+        debt: 0,
+        scrapCount: 0,
+        stamina: 100,
+        hunger: 100,
+        careerIndex: 0,
+        currentZone: 'Kampung',
+        nearbyTarget: null,
+        activePreman: null,
+        passiveTimer: 0,
+        marketMoodIndex: 2,
+        moodTimer: 45
+      };
+
+      function formatRp(n) {
+        return 'Rp ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      }
+
+      function showToast(msg, bgClass) {
+        var box = document.getElementById('toast-container');
+        if (!box) return;
+        var div = document.createElement('div');
+        div.className = 'toast-anim mx-auto w-fit max-w-[90vw] px-3.5 py-2 rounded-2xl text-white text-[11px] font-bold shadow-xl text-center ' + (bgClass || 'bg-amber-900/95');
+        div.textContent = msg;
+        box.innerHTML = '';
+        box.appendChild(div);
+        setTimeout(function () { if (div.parentNode) div.parentNode.removeChild(div); }, 2800);
+      }
+
+      function rollMarketMood(notify) {
+        state.marketMoodIndex = Math.floor(Math.random() * MARKET_MOODS.length);
+        state.moodTimer = 45;
+        updateHUD();
+        if (notify) {
+          var m = MARKET_MOODS[state.marketMoodIndex];
+          showToast('Mood Pasar berubah: ' + m.label + ' (' + Math.round(m.chance * 100) + '% beli)', 'bg-amber-900/95');
+        }
+      }
+
+      function updateHUD() {
+        var career = CAREERS[state.careerIndex];
+        document.getElementById('ui-career').textContent = career.name;
+        document.getElementById('ui-zone').textContent = '📍 ' + state.currentZone;
+        document.getElementById('ui-pow').textContent = '⚔️ ' + career.pow;
+        document.getElementById('ui-money').textContent = formatRp(state.money);
+        document.getElementById('ui-stock').textContent = state.stock + ' cup';
+        document.getElementById('ui-scrap').textContent = state.scrapCount;
+
+        var debtWrap = document.getElementById('ui-debt-wrap');
+        if (state.debt > 0) {
+          debtWrap.classList.remove('hidden');
+          document.getElementById('ui-debt').textContent = formatRp(state.debt);
+        } else {
+          debtWrap.classList.add('hidden');
+        }
+
+        var mood = MARKET_MOODS[state.marketMoodIndex];
+        var moodEl = document.getElementById('ui-mood');
+        moodEl.textContent = mood.label + ' (' + Math.round(mood.chance * 100) + '%)';
+        moodEl.className = 'px-2 py-0.5 rounded-full ' + mood.cls;
+        document.getElementById('ui-mood-timer').textContent = Math.ceil(state.moodTimer) + 'd';
+
+        var st = Math.round(state.stamina);
+        var hg = Math.round(state.hunger);
+        document.getElementById('ui-stam-txt').textContent = st + '%';
+        document.getElementById('ui-stam-bar').style.width = st + '%';
+        document.getElementById('ui-hung-txt').textContent = hg + '%';
+        document.getElementById('ui-hung-bar').style.width = hg + '%';
+      }
+
+      function applySaleRevenue(amount, label) {
+        var cut = 0;
+        if (state.debt > 0) {
+          cut = Math.min(state.debt, Math.round(amount * 0.4));
+          state.debt -= cut;
+        }
+        var net = amount - cut;
+        state.money += net;
+        updateHUD();
+        if (cut > 0) {
+          showToast(label + ' +' + formatRp(net) + ' (cicil hutang ' + formatRp(cut) + ')', 'bg-emerald-800/95');
+        } else {
+          showToast(label + ' +' + formatRp(net), 'bg-emerald-800/95');
+        }
+      }
+
+      // --- VARIABEL THREE.JS ---
+      var scene, camera, renderer, playerGroup, playerBody, playerRig;
+      var npcs = [], premans = [], stalls = [], scraps = [], animals = [];
+      var keys = {};
+      var joyVec = { x: 0, y: 0 };
+
+      // Kamera Orbit
+      var camYaw = Math.PI;
+      var camPitch = 0.42;
+      var camDist = 13.5;
+      var camLocked = false;
+      var isDraggingCam = false;
+      var lastPtrX = 0, lastPtrY = 0;
+      var lastPinchDist = null;
+
+      // --- FUNGSI MEMBUAT KARAKTER HALUS (BUKAN KOTAK KAKU) ---
+      function createHuman(opts) {
+        var o = opts || {};
+        var g = new THREE.Group();
+        var scale = o.scale || 1;
+        var skinMat = new THREE.MeshStandardMaterial({ color: o.skin || 0xe2b18d, roughness: 0.78 });
+        var shirtMat = new THREE.MeshStandardMaterial({ color: o.shirt || 0x3b82f6, roughness: 0.8 });
+        var pantsMat = new THREE.MeshStandardMaterial({ color: o.pants || 0x334155, roughness: 0.85 });
+
+        // Kaki
+        var legGeo = new THREE.CylinderGeometry(0.11, 0.1, 0.58, 12);
+        var legL = new THREE.Mesh(legGeo, pantsMat);
+        legL.position.set(-0.14, 0.29, 0);
+        var legR = new THREE.Mesh(legGeo, pantsMat);
+        legR.position.set(0.14, 0.29, 0);
+        g.add(legL, legR);
+
+        // Badan halus
+        var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.68, 14), shirtMat);
+        torso.position.y = 0.92;
+        g.add(torso);
+
+        // Lengan
+        var armGeo = new THREE.CylinderGeometry(0.08, 0.075, 0.52, 10);
+        var armL = new THREE.Mesh(armGeo, shirtMat);
+        armL.position.set(-0.33, 0.96, 0);
+        armL.rotation.z = 0.12;
+        var armR = new THREE.Mesh(armGeo, shirtMat);
+        armR.position.set(0.33, 0.96, 0);
+        armR.rotation.z = -0.12;
+        g.add(armL, armR);
+
+        // Kepala bulat halus
+        var head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 14), skinMat);
+        head.position.y = 1.5;
+        g.add(head);
+
+        // Wajah: Mata & Mulut
+        var eyeMat = new THREE.MeshBasicMaterial({ color: 0x1e1b18 });
+        var eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+        eyeL.position.set(-0.08, 1.54, 0.21);
+        var eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+        eyeR.position.set(0.08, 1.54, 0.21);
+        var mouth = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.022, 0.02), new THREE.MeshBasicMaterial({ color: 0x8b4a3f }));
+        mouth.position.set(0, 1.44, 0.225);
+        g.add(eyeL, eyeR, mouth);
+
+        // Rambut / Topi
+        if (o.hat) {
+          var hatMat = new THREE.MeshStandardMaterial({ color: o.hatColor || 0x7c2d12, roughness: 0.75 });
+          var cap = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.27, 0.12, 14), hatMat);
+          cap.position.y = 1.69;
+          var brim = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.03, 14), hatMat);
+          brim.position.set(0, 1.64, 0.06);
+          g.add(cap, brim);
+        } else {
+          var hair = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x261c15, roughness: 0.9 }));
+          hair.position.y = 1.53;
+          g.add(hair);
+        }
+
+        // Bayangan bulat ringan di bawah kaki
+        var shadow = new THREE.Mesh(new THREE.CircleGeometry(0.42, 14), new THREE.MeshBasicMaterial({ color: 0x2b1d12, transparent: true, opacity: 0.22 }));
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.y = 0.02;
+        g.add(shadow);
+
+        g.scale.setScalar(scale);
+        return g;
+      }
+
+      function rebuildPlayerRig() {
+        if (playerRig) {
+          playerGroup.remove(playerRig);
+        }
+        playerRig = new THREE.Group();
+        var tier = state.careerIndex;
+
+        if (tier === 0) {
+          // Asongan: Baki kopi di depan
+          var tray = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.42), new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.8 }));
+          tray.position.set(0, 0.95, 0.48);
+          var thermos = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.26, 10), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+          thermos.position.set(-0.12, 1.11, 0.48);
+          playerRig.add(tray, thermos);
+        } else if (tier === 1) {
+          // Sepeda Kopi
+          var frame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 1.3), new THREE.MeshStandardMaterial({ color: 0x0284c7 }));
+          frame.position.set(0.55, 0.5, 0);
+          var wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.08, 14);
+          var wheelMat = new THREE.MeshStandardMaterial({ color: 0x1f2937 });
+          var w1 = new THREE.Mesh(wheelGeo, wheelMat); w1.rotation.z = Math.PI / 2; w1.position.set(0.55, 0.32, 0.55);
+          var w2 = new THREE.Mesh(wheelGeo, wheelMat); w2.rotation.z = Math.PI / 2; w2.position.set(0.55, 0.32, -0.55);
+          var box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          box.position.set(0.55, 0.85, -0.45);
+          playerRig.add(frame, w1, w2, box);
+        } else if (tier === 2) {
+          // Gerobak Kecil
+          var cart = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 0.75), new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.75 }));
+          cart.position.set(0, 0.72, 0.85);
+          var roof = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.95), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
+          roof.position.set(0, 1.75, 0.85);
+          playerRig.add(cart, roof);
+        } else if (tier === 3) {
+          // Gerobak Motor Listrik
+          var ecart = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.0, 1.65), new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.6 }));
+          ecart.position.set(0, 0.7, 0.25);
+          var eroof = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 1.9), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+          eroof.position.set(0, 1.85, 0.25);
+          playerRig.add(ecart, eroof);
+        } else if (tier === 4) {
+          // Mobil Kopi
+          var car = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.35, 3.0), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.45 }));
+          car.position.set(0, 0.85, 0);
+          var cab = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.8, 2.2), new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.5 }));
+          cab.position.set(0, 1.8, -0.15);
+          playerRig.add(car, cab);
+        } else {
+          // Juragan Ruko (Kios Mini Bergerak / Simbol Juragan)
+          var crown = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 0.25, 6), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.5, roughness: 0.3 }));
+          crown.position.set(0, 1.95, 0);
+          var rug = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0xb91c1c }));
+          rug.position.set(0, 0.05, 0);
+          playerRig.add(crown, rug);
+        }
+        playerGroup.add(playerRig);
+      }
+
+      // --- BANGUN DUNIA 3D ---
+      function initWorld() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xecc9a3);
+        scene.fog = new THREE.FogExp2(0xecc9a3, 0.0085);
+
+        camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 220);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        document.getElementById('game-canvas-wrap').appendChild(renderer.domElement);
+
+        // Pencahayaan sore hangat & adem
+        var hemi = new THREE.HemisphereLight(0xfff4df, 0x8b6b4a, 0.95);
+        scene.add(hemi);
+        var sun = new THREE.DirectionalLight(0xffdfad, 0.85);
+        sun.position.set(35, 55, 25);
+        scene.add(sun);
+
+        // Tanah luas
+        var ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(340, 340),
+          new THREE.MeshStandardMaterial({ color: 0x86a36b, roughness: 0.95 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        scene.add(ground);
+
+        // Jalan utama aspal
+        var roadMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9 });
+        var roadNS = new THREE.Mesh(new THREE.PlaneGeometry(10, 200), roadMat);
+        roadNS.rotation.x = -Math.PI / 2;
+        roadNS.position.y = 0.01;
+        var roadEW = new THREE.Mesh(new THREE.PlaneGeometry(160, 10), roadMat);
+        roadEW.rotation.x = -Math.PI / 2;
+        roadEW.position.y = 0.01;
+        scene.add(roadNS, roadEW);
+
+        // Pohon instanced / ringan
+        var trunkGeo = new THREE.CylinderGeometry(0.28, 0.36, 2.2, 8);
+        var trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.95 });
+        var leafGeo = new THREE.DodecahedronGeometry(1.75, 0);
+        var leafMat = new THREE.MeshStandardMaterial({ color: 0x4d7c4f, roughness: 0.9 });
+        for (var i = 0; i < 48; i++) {
+          var tx = (Math.random() - 0.5) * 180;
+          var tz = (Math.random() - 0.5) * 180;
+          if (Math.abs(tx) < 12 || Math.abs(tz) < 12) continue;
+          var tr = new THREE.Mesh(trunkGeo, trunkMat);
+          tr.position.set(tx, 1.1, tz);
+          var lf = new THREE.Mesh(leafGeo, leafMat);
+          lf.position.set(tx, 3.1, tz);
+          scene.add(tr, lf);
+        }
+
+        // Bangunan Kota
+        for (var b = 0; b < 8; b++) {
+          var bx = (b % 2 === 0 ? -1 : 1) * (14 + (b % 3) * 6);
+          var bz = -36 - Math.floor(b / 2) * 14;
+          var bh = 8 + (b % 4) * 5;
+          var bld = new THREE.Mesh(
+            new THREE.BoxGeometry(8, bh, 8),
+            new THREE.MeshStandardMaterial({ color: [0xd6d3d1, 0x94a3b8, 0xfef3c7, 0xcbd5e1][b % 4], roughness: 0.85 })
+          );
+          bld.position.set(bx, bh / 2, bz);
+          scene.add(bld);
+        }
+
+        // Tempat Misterius (Pilar Batu Kuno)
+        var misteriMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.95 });
+        for (var p = 0; p < 5; p++) {
+          var ang = (p / 5) * Math.PI * 2;
+          var pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 5, 6), misteriMat);
+          pillar.position.set(-48 + Math.cos(ang) * 7, 2.5, -64 + Math.sin(ang) * 7);
+          scene.add(pillar);
+        }
+
+        // Lapak Pasar & Jajanan Pinggir Jalan
+        function addStall(type, name, icon, x, z, color, foodCost, foodGain) {
+          var sg = new THREE.Group();
+          var base = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.2, 2.2), new THREE.MeshStandardMaterial({ color: color, roughness: 0.8 }));
+          base.position.y = 0.6;
+          var top = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.25, 2.8), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.8 }));
+          top.position.y = 2.6;
+          sg.add(base, top);
+          sg.position.set(x, 0, z);
+          scene.add(sg);
+          stalls.push({ type: type, name: name, icon: icon, mesh: sg, cost: foodCost || 0, gain: foodGain || 0 });
+        }
+
+        addStall('pasar', 'Pasar Grosir', '🛒', -34, 0, 0x0f766e, 0, 0);
+        addStall('food', 'Tukang Bakso', '🍜', 28, -4, 0xd97706, 12000, 45);
+        addStall('food', 'Tukang Siomay', '🥟', 38, -4, 0x0284c7, 10000, 35);
+        addStall('food', 'Tukang Seblak', '🌶️', 28, 12, 0xdc2626, 11000, 40);
+        addStall('food', 'Warteg Bahari', '🍛', 38, 12, 0x16a34a, 15000, 60);
+        addStall('food', 'Resto Mahal', '🍽️', 48, 4, 0x7c3aed, 35000, 100);
+
+        // NPC Warga Biasa
+        var npcSpots = [
+          [-8, 22], [8, 24], [-10, 36], [10, 34],
+          [-26, 6], [-26, -6], [18, 2], [20, 14],
+          [-8, -32], [8, -36], [-10, -52], [10, -56],
+          [-40, -58], [0, 12], [12, -16], [-16, 14]
+        ];
+        npcSpots.forEach(function (pos, i) {
+          var mesh = createHuman({
+            shirt: NPC_SHIRT_COLORS[i % NPC_SHIRT_COLORS.length],
+            pants: 0x374151,
+            hat: i % 3 === 0
+          });
+          mesh.position.set(pos[0], 0, pos[1]);
+          mesh.rotation.y = Math.random() * Math.PI * 2;
+          scene.add(mesh);
+          npcs.push({ type: 'npc', name: 'Warga', icon: '☕', mesh: mesh, cooldown: 0, calling: i % 3 === 0 });
+        });
+
+        // Preman Kelas Teri yang Menyamar (Warna & model persis NPC biasa +3 lebih banyak)
+        var premanSpots = [
+          [-12, -8], [18, -28], [-6, 32],
+          [-22, 18], [16, -44], [-38, -50]
+        ];
+        premanSpots.forEach(function (pos) {
+          var mesh = createHuman({
+            shirt: NPC_SHIRT_COLORS[Math.floor(Math.random() * NPC_SHIRT_COLORS.length)],
+            pants: 0x374151,
+            hat: Math.random() < 0.35
+          });
+          mesh.position.set(pos[0], 0, pos[1]);
+          mesh.rotation.y = Math.random() * Math.PI * 2;
+          scene.add(mesh);
+          premans.push({ type: 'preman', name: 'Preman Kelas Teri', pow: 12, isBoss: false, mesh: mesh, cooldown: 0 });
+        });
+
+        // 1 Boss Preman di ujung Kota
+        var bossMesh = createHuman({ shirt: 0x2b1218, pants: 0x1e1e24, skin: 0xc9966f, hat: true, hatColor: 0x111111, scale: 1.45 });
+        bossMesh.position.set(0, 0, -82);
+        scene.add(bossMesh);
+        premans.push({ type: 'preman', name: 'BOSS PREMAN', pow: 55, isBoss: true, mesh: bossMesh, cooldown: 0 });
+
+        // Barang Bekas / Rongsok untuk dimulung
+        var scrapSpots = [
+          [-16, 26], [14, 30], [-28, 12], [-40, -8],
+          [-44, -60], [-52, -68], [-38, -68], [6, 40]
+        ];
+        var scrapMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 });
+        scrapSpots.forEach(function (pos) {
+          var m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.45, 8), scrapMat);
+          m.position.set(pos[0], 0.22, pos[1]);
+          m.rotation.z = 0.5;
+          scene.add(m);
+          scraps.push({ type: 'scrap', name: 'Botol / Rongsok', icon: '♻️', mesh: m, active: true, respawn: 0 });
+        });
+
+        // Hewan sederhana (Kucing / Ayam berkeliaran)
+        for (var a = 0; a < 6; a++) {
+          var am = new THREE.Mesh(
+            new THREE.BoxGeometry(0.45, 0.35, 0.65),
+            new THREE.MeshStandardMaterial({ color: a % 2 === 0 ? 0xf59e0b : 0xffffff, roughness: 0.85 })
+          );
+          am.position.set((Math.random() - 0.5) * 40, 0.2, 20 + (Math.random() - 0.5) * 20);
+          scene.add(am);
+          animals.push({ mesh: am, ang: Math.random() * Math.PI * 2, timer: 2 + Math.random() * 3 });
+        }
+
+        // Karakter Pemain
+        playerGroup = new THREE.Group();
+        playerBody = createHuman({ shirt: 0x92400e, pants: 0x1e293b, hat: true, hatColor: 0x451a03 });
+        playerGroup.add(playerBody);
+        playerGroup.position.set(0, 0, 26);
+        scene.add(playerGroup);
+        rebuildPlayerRig();
+
+        bindCameraEvents(renderer.domElement);
+        bindControls();
+      }
+
+      // --- KONTROL KAMERA HANYA DI RENDERER.DOMELEMENT ---
+      function bindCameraEvents(domEl) {
+        domEl.addEventListener('pointerdown', function (e) {
+          isDraggingCam = true;
+          lastPtrX = e.clientX;
+          lastPtrY = e.clientY;
+        });
+        domEl.addEventListener('pointermove', function (e) {
+          if (!isDraggingCam || camLocked) return;
+          var dx = e.clientX - lastPtrX;
+          var dy = e.clientY - lastPtrY;
+          lastPtrX = e.clientX;
+          lastPtrY = e.clientY;
+          camYaw -= dx * 0.007;
+          camPitch = Math.max(0.18, Math.min(1.05, camPitch + dy * 0.006));
+        });
+        domEl.addEventListener('pointerup', function () { isDraggingCam = false; });
+        domEl.addEventListener('pointercancel', function () { isDraggingCam = false; });
+
+        domEl.addEventListener('wheel', function (e) {
+          camDist = Math.max(6, Math.min(26, camDist + e.deltaY * 0.01));
+        }, { passive: true });
+
+        domEl.addEventListener('touchstart', function (e) {
+          if (e.touches.length === 2) {
+            var dx = e.touches[0].clientX - e.touches[1].clientX;
+            var dy = e.touches[0].clientY - e.touches[1].clientY;
+            lastPinchDist = Math.hypot(dx, dy);
+          }
+        }, { passive: true });
+
+        domEl.addEventListener('touchmove', function (e) {
+          if (e.touches.length === 2 && lastPinchDist !== null) {
+            var dx = e.touches[0].clientX - e.touches[1].clientX;
+            var dy = e.touches[0].clientY - e.touches[1].clientY;
+            var d = Math.hypot(dx, dy);
+            camDist = Math.max(6, Math.min(26, camDist - (d - lastPinchDist) * 0.04));
+            lastPinchDist = d;
+          }
+        }, { passive: true });
+
+        domEl.addEventListener('touchend', function () { lastPinchDist = null; }, { passive: true });
+      }
+
+      // --- KONTROL KEYBOARD, JOYSTICK & TOMBOL KAMERA ---
+      function bindControls() {
+        window.addEventListener('keydown', function (e) { keys[e.code] = true; });
+        window.addEventListener('keyup', function (e) { keys[e.code] = false; });
+
+        window.addEventListener('resize', function () {
+          if (!renderer || !camera) return;
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        document.getElementById('btn-cam-lock').addEventListener('click', function () {
+          camLocked = !camLocked;
+          this.textContent = camLocked ? '🔒 Lock' : '🔓 Bebas';
+          showToast(camLocked ? 'Kamera dikunci di belakang karakter' : 'Kamera bebas orbit 360°', 'bg-stone-800/95');
+        });
+        document.getElementById('btn-cam-reset').addEventListener('click', function () {
+          camYaw = Math.PI; camPitch = 0.42; camDist = 13.5;
+        });
+        document.getElementById('btn-zoom-in').addEventListener('click', function () {
+          camDist = Math.max(6, camDist - 2);
+        });
+        document.getElementById('btn-zoom-out').addEventListener('click', function () {
+          camDist = Math.min(26, camDist + 2);
+        });
+
+        // Joystick Virtual
+        var jWrap = document.getElementById('joystick-wrap');
+        var jKnob = document.getElementById('joystick-knob');
+        var jActive = false;
+        var jCenter = { x: 0, y: 0 };
+
+        function handleJoyMove(clientX, clientY) {
+          var dx = clientX - jCenter.x;
+          var dy = clientY - jCenter.y;
+          var maxR = 38;
+          var dist = Math.hypot(dx, dy);
+          if (dist > maxR) {
+            dx = (dx / dist) * maxR;
+            dy = (dy / dist) * maxR;
+          }
+          joyVec.x = dx / maxR;
+          joyVec.y = dy / maxR;
+          jKnob.style.transform = 'translate(' + dx + 'px, ' + dy + 'px)';
+        }
+
+        jWrap.addEventListener('touchstart', function (e) {
+          e.preventDefault();
+          jActive = true;
+          var rect = jWrap.getBoundingClientRect();
+          jCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+          handleJoyMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+        jWrap.addEventListener('touchmove', function (e) {
+          if (!jActive) return;
+          e.preventDefault();
+          handleJoyMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: false });
+        function endJoy() {
+          jActive = false;
+          joyVec.x = 0; joyVec.y = 0;
+          jKnob.style.transform = 'translate(0px, 0px)';
+        }
+        jWrap.addEventListener('touchend', endJoy);
+        jWrap.addEventListener('touchcancel', endJoy);
+      }
+
+      // --- MODAL & AKSI GAME ---
+      function showDialog(avatar, name, tag, tagClass, text) {
+        state.pausedByModal = true;
+        document.getElementById('dlg-avatar').textContent = avatar;
+        document.getElementById('dlg-name').textContent = name;
+        var t = document.getElementById('dlg-tag');
+        t.textContent = tag;
+        t.className = 'text-[9px] font-extrabold px-2 py-0.5 rounded-full ' + tagClass;
+        document.getElementById('dlg-text').textContent = text;
+        document.getElementById('dialog-modal').classList.remove('hidden');
+      }
+
+      window.closeDialog = function () {
+        document.getElementById('dialog-modal').classList.add('hidden');
+        state.pausedByModal = false;
+      };
+
+      function openPremanModal(p) {
+        state.activePreman = p;
+        state.pausedByModal = true;
+        var career = CAREERS[state.careerIndex];
+        document.getElementById('prm-icon').textContent = p.isBoss ? '👹' : '😠';
+        document.getElementById('prm-name').textContent = p.name;
+        document.getElementById('prm-pow').textContent = 'Kekuatan: ' + p.pow + ' (Kamu: ' + career.pow + ')';
+        var btns = document.getElementById('prm-buttons');
+        btns.innerHTML = '';
+
+        if (p.isBoss) {
+          document.getElementById('prm-text').textContent = '"Berani jualan di wilayah gue?! Setor Rp 30.000 atau lawan gue sekarang!"';
+          btns.innerHTML =
+            '<button type="button" onclick="window.resolvePreman(\'fight\')" class="btn-action w-full py-2.5 rounded-xl bg-rose-700 text-white text-xs font-black cursor-pointer">⚔️ Lawan Boss (Stat Check)</button>' +
+            '<button type="button" onclick="window.resolvePreman(\'flee\')" class="btn-action w-full py-2.5 rounded-xl bg-stone-600 text-white text-xs font-bold cursor-pointer">🏃 Kabur & Rugi Rp 15.000</button>';
+        } else {
+          document.getElementById('prm-text').textContent = '"Woy! Kopinya keliatan enak tuh. Gue beli tapi bayar Rp 1.000 aja ya, jangan protes!"';
+          btns.innerHTML =
+            '<button type="button" onclick="window.resolvePreman(\'nego\')" class="btn-action w-full py-2.5 rounded-xl bg-amber-600 text-white text-xs font-black cursor-pointer">🤝 Terima Rp 1.000 (Nego)</button>' +
+            '<button type="button" onclick="window.resolvePreman(\'fight\')" class="btn-action w-full py-2.5 rounded-xl bg-rose-700 text-white text-xs font-black cursor-pointer">⚔️ Lawan (Stat Check)</button>' +
+            '<button type="button" onclick="window.resolvePreman(\'flee\')" class="btn-action w-full py-2.5 rounded-xl bg-stone-600 text-white text-xs font-bold cursor-pointer">🏃 Kabur / Nyerah</button>';
+        }
+        document.getElementById('preman-modal').classList.remove('hidden');
+      }
+
+      window.resolvePreman = function (choice) {
+        var p = state.activePreman;
+        document.getElementById('preman-modal').classList.add('hidden');
+        state.pausedByModal = false;
+        if (!p) return;
+        p.cooldown = 28;
+        var career = CAREERS[state.careerIndex];
+
+        if (choice === 'nego') {
+          if (state.stock > 0) state.stock -= 1;
+          applySaleRevenue(1000, 'Preman bayar nego');
+        } else if (choice === 'fight') {
+          var staminaCost = p.isBoss ? 35 : 20;
+          var exhausted = state.stamina < 10;
+          state.stamina = Math.max(0, state.stamina - staminaCost);
+
+          if (exhausted) {
+            var exLoss = p.isBoss ? 30000 : 5000;
+            state.money = Math.max(0, state.money - exLoss);
+            showToast('Terlalu lelah (stamina < 10)! Kalah & rugi ' + formatRp(exLoss) + ' (-' + staminaCost + '⚡)', 'bg-rose-800/95');
+          } else if (career.pow >= p.pow) {
+            var reward = p.isBoss ? 120000 : 10000;
+            state.money += reward;
+            showToast('Menang lawan ' + p.name + '! +' + formatRp(reward) + ' (-' + staminaCost + '⚡)', 'bg-emerald-800/95');
+          } else {
+            var loss = p.isBoss ? 30000 : 5000;
+            state.money = Math.max(0, state.money - loss);
+            showToast('Kalah! Rugi ' + formatRp(loss) + ' (-' + staminaCost + '⚡)', 'bg-rose-800/95');
+          }
+        } else {
+          var fleeLoss = p.isBoss ? 15000 : 0;
+          state.money = Math.max(0, state.money - fleeLoss);
+          showToast(fleeLoss > 0 ? 'Kabur! Rugi ' + formatRp(fleeLoss) : 'Berhasil kabur dengan selamat!', 'bg-stone-800/95');
+        }
+        updateHUD();
+      };
+
+      window.drinkOwnCoffee = function () {
+        if (state.stock <= 0) {
+          showToast('Stok kopi habis! Tidak bisa minum kopi sendiri.', 'bg-rose-800/95');
+          return;
+        }
+        if (state.stamina >= 100) {
+          showToast('Stamina kamu masih penuh!', 'bg-stone-800/95');
+          return;
+        }
+        state.stock -= 1;
+        state.stamina = Math.min(100, state.stamina + 25);
+        updateHUD();
+        showToast('Sruput kopi sendiri! +25 Stamina (-1 cup stok)', 'bg-amber-800/95');
+      };
+
+      window.restBriefly = function () {
+        if (state.currentZone !== 'Kampung' && state.careerIndex < 5) {
+          showToast('Istirahat hanya bisa dilakukan di Kampung atau di Ruko!', 'bg-stone-800/95');
+          return;
+        }
+        if (state.hunger < 10) {
+          showToast('Terlalu lapar untuk istirahat! Makan dulu di lapak.', 'bg-rose-800/95');
+          return;
+        }
+        state.stamina = Math.min(100, state.stamina + 40);
+        state.hunger = Math.max(0, state.hunger - 10);
+        updateHUD();
+        showToast('Istirahat sebentar... +40 Stamina (-10 Lapar)', 'bg-sky-800/95');
+      };
+
+      window.triggerMainAction = function () {
+        var t = state.nearbyTarget;
+        if (!t) {
+          showToast('Dekati warga, lapak, pasar, atau rongsok dulu!', 'bg-stone-800/95');
+          return;
+        }
+        if (t.type === 'pasar') {
+          document.getElementById('pasar-scrap-val').textContent = state.scrapCount + ' brg';
+          document.getElementById('pasar-modal').classList.remove('hidden');
+          state.pausedByModal = true;
+        } else if (t.type === 'food') {
+          if (state.money < t.cost) {
+            showToast('Uang kurang buat makan di ' + t.name + '!', 'bg-rose-800/95');
+            return;
+          }
+          state.money -= t.cost;
+          state.hunger = Math.min(100, state.hunger + t.gain);
+          state.stamina = Math.min(100, state.stamina + 25);
+          updateHUD();
+          showToast('Makan di ' + t.name + '! Lapar & stamina pulih.', 'bg-emerald-800/95');
+        } else if (t.type === 'scrap') {
+          t.active = false;
+          t.mesh.visible = false;
+          t.respawn = 35;
+          state.scrapCount += 1;
+          updateHUD();
+          showToast('Dapat 1 barang rongsok! Jual di Pasar.', 'bg-sky-800/95');
+        } else if (t.type === 'preman') {
+          openPremanModal(t);
+        } else if (t.type === 'npc') {
+          if (state.stock <= 0) {
+            showToast('Stok kopi habis! Ke Pasar buat restock/kasbon.', 'bg-rose-800/95');
+            return;
+          }
+          t.cooldown = 16;
+          t.calling = false;
+          var mood = MARKET_MOODS[state.marketMoodIndex];
+          var willBuy = Math.random() < mood.chance;
+          state.stamina = Math.max(0, state.stamina - 2);
+          if (!willBuy) {
+            var rline = REJECT_DIALOGS[Math.floor(Math.random() * REJECT_DIALOGS.length)];
+            showDialog('🙅', 'Warga', 'Menolak', 'bg-amber-900/15 text-amber-950', '"' + rline + '"');
+          } else {
+            state.stock -= 1;
+            var price = CAREERS[state.careerIndex].price;
+            var oline = ORDER_DIALOGS[Math.floor(Math.random() * ORDER_DIALOGS.length)];
+            applySaleRevenue(price, 'Kopi terjual!');
+            showDialog('😋', 'Pelanggan', 'Beli +' + formatRp(price), 'bg-emerald-500/20 text-emerald-950', '"' + oline + '"');
+          }
+          updateHUD();
+        }
+      };
+
+      window.triggerSideAction = function () {
+        var t = state.nearbyTarget;
+        if (!t) return;
+        if (t.type === 'food' || t.type === 'pasar') {
+          window.doSideJob(t.name);
+        }
+      };
+
+      window.closePasarModal = function () {
+        document.getElementById('pasar-modal').classList.add('hidden');
+        state.pausedByModal = false;
+      };
+
+      window.buyStock = function (qty, cost) {
+        if (state.money < cost) {
+          showToast('Uang belum cukup! Bisa Kasbon atau Bantu Lapak.', 'bg-rose-800/95');
+          return;
+        }
+        state.money -= cost;
+        state.stock += qty;
+        updateHUD();
+        showToast('Restock +' + qty + ' cup kopi!', 'bg-emerald-800/95');
+      };
+
+      window.takeKasbon = function () {
+        if (state.debt > 0) {
+          showToast('Lunasi dulu hutang sebelumnya sebelum kasbon lagi!', 'bg-rose-800/95');
+          return;
+        }
+        state.stock += 5;
+        state.debt += 15000;
+        updateHUD();
+        showToast('Kasbon berhasil: +5 cup kopi (Utang Rp 15.000)', 'bg-amber-900/95');
+      };
+
+      window.sellScrap = function () {
+        if (state.scrapCount <= 0) {
+          showToast('Belum punya barang rongsok untuk dijual.', 'bg-stone-800/95');
+          return;
+        }
+        var total = state.scrapCount * 4000;
+        state.scrapCount = 0;
+        document.getElementById('pasar-scrap-val').textContent = '0 brg';
+        applySaleRevenue(total, 'Rongsok terjual!');
+      };
+
+      window.doSideJob = function (placeName) {
+        if (state.stamina < 15) {
+          showToast('Stamina terlalu rendah buat kerja! Makan dulu.', 'bg-rose-800/95');
+          return;
+        }
+        state.stamina -= 15;
+        state.money += 12000;
+        updateHUD();
+        showToast('Bantu di ' + placeName + ': +Rp 12.000', 'bg-emerald-800/95');
+      };
+
+      window.openUpgradeModal = function () {
+        var list = document.getElementById('upgrade-list');
+        list.innerHTML = '';
+        CAREERS.forEach(function (c, i) {
+          var owned = i <= state.careerIndex;
+          var next = i === state.careerIndex + 1;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full flex items-center justify-between p-3 rounded-2xl text-left ' +
+            (owned ? 'bg-emerald-500/15' : next ? 'bg-amber-500/20 cursor-pointer' : 'bg-stone-500/10 opacity-60');
+          btn.innerHTML = '<div><div class="text-xs font-black text-amber-950">' + c.name + '</div><div class="text-[10px] text-amber-900/75">Harga Kopi ' + formatRp(c.price) + ' • Pow ' + c.pow + '</div></div>' +
+            '<span class="text-[10px] font-black">' + (owned ? '✅ Aktif' : formatRp(c.cost)) + '</span>';
+          if (next) {
+            btn.onclick = function () {
+              if (state.money < c.cost) {
+                showToast('Uang belum cukup untuk upgrade!', 'bg-rose-800/95');
+                return;
+              }
+              state.money -= c.cost;
+              state.careerIndex = i;
+              rebuildPlayerRig();
+              updateHUD();
+              window.closeUpgradeModal();
+              showToast('Selamat! Sekarang kamu: ' + c.name, 'bg-amber-800/95');
+            };
+          }
+          list.appendChild(btn);
+        });
+        document.getElementById('upgrade-modal').classList.remove('hidden');
+        state.pausedByModal = true;
+      };
+
+      window.closeUpgradeModal = function () {
+        document.getElementById('upgrade-modal').classList.add('hidden');
+        state.pausedByModal = false;
+      };
+
+      window.openZoneModal = function () {
+        var list = document.getElementById('zone-list');
+        list.innerHTML = '';
+        ZONES.forEach(function (z) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-action w-full flex items-center justify-between p-3 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 text-left cursor-pointer';
+          btn.innerHTML = '<span class="text-xs font-black text-amber-950">' + z.icon + ' ' + z.name + '</span><span class="text-[10px] font-bold text-amber-800">Pergi →</span>';
+          btn.onclick = function () {
+            playerGroup.position.set(z.x, 0, z.z);
+            state.currentZone = z.name;
+            updateHUD();
+            window.closeZoneModal();
+            showToast('Sampai di ' + z.name, 'bg-stone-800/95');
+          };
+          list.appendChild(btn);
+        });
+        document.getElementById('zone-modal').classList.remove('hidden');
+        state.pausedByModal = true;
+      };
+
+      window.closeZoneModal = function () {
+        document.getElementById('zone-modal').classList.add('hidden');
+        state.pausedByModal = false;
+      };
+
+      // --- START GAME ---
+      window.startGame = function () {
+        try {
+          document.getElementById('start-screen').classList.add('hidden');
+          document.getElementById('hud-left').classList.remove('hidden');
+          document.getElementById('cam-controls').classList.remove('hidden');
+          document.getElementById('joystick-wrap').classList.remove('hidden');
+          document.getElementById('action-wrap').classList.remove('hidden');
+          state.started = true;
+          state.pausedByModal = false;
+          rollMarketMood(false);
+          updateHUD();
+          showToast('Selamat berjualan! Hati-hati ada preman menyamar 👀', 'bg-emerald-800/95');
+        } catch (err) {
+          showFatalError('Error saat memulai game: ' + err.message);
+        }
+      };
+
+      // --- GAME LOOP ---
+      var lastTime = performance.now();
+      function animate(now) {
+        requestAnimationFrame(animate);
+        var dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+
+        if (state.started && !state.pausedByModal) {
+          // Input gerak
+          var ix = joyVec.x;
+          var iy = joyVec.y;
+          if (keys['KeyW'] || keys['ArrowUp']) iy -= 1;
+          if (keys['KeyS'] || keys['ArrowDown']) iy += 1;
+          if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+
+          var len = Math.hypot(ix, iy);
+          if (len > 0.05) {
+            ix /= Math.max(1, len);
+            iy /= Math.max(1, len);
+            var speed = CAREERS[state.careerIndex].speed * (state.hunger < 15 ? 0.65 : 1);
+            var fwdX = -Math.sin(camYaw);
+            var fwdZ = -Math.cos(camYaw);
+            var rgtX = Math.cos(camYaw);
+            var rgtZ = -Math.sin(camYaw);
+
+            var moveX = (rgtX * ix - fwdX * iy);
+            var moveZ = (rgtZ * ix - fwdZ * iy);
+            playerGroup.position.x = Math.max(-92, Math.min(92, playerGroup.position.x + moveX * speed * dt));
+            playerGroup.position.z = Math.max(-95, Math.min(92, playerGroup.position.z + moveZ * speed * dt));
+
+            var targetRot = Math.atan2(moveX, moveZ);
+            playerGroup.rotation.y = targetRot;
+            if (camLocked) {
+              var diff = ((targetRot + Math.PI - camYaw + Math.PI) % (Math.PI * 2)) - Math.PI;
+              camYaw += diff * dt * 4;
+            }
+            state.stamina = Math.max(0, state.stamina - dt * 0.55);
+          }
+
+          state.hunger = Math.max(0, state.hunger - dt * 0.16);
+
+          // Pendapatan pasif Juragan Ruko
+          if (state.careerIndex >= 5) {
+            state.passiveTimer += dt;
+            if (state.passiveTimer >= 15) {
+              state.passiveTimer = 0;
+              applySaleRevenue(35000, 'Pendapatan Ruko masuk!');
+            }
+          }
+
+          // Gacha Mood Pasar setiap 45 detik
+          state.moodTimer -= dt;
+          if (state.moodTimer <= 0) {
+            rollMarketMood(true);
+          } else {
+            document.getElementById('ui-mood-timer').textContent = Math.ceil(state.moodTimer) + 'd';
+          }
+
+          // Deteksi zona terdekat
+          var bestZ = ZONES[0], minZD = Infinity;
+          for (var zi = 0; zi < ZONES.length; zi++) {
+            var zd = Math.hypot(playerGroup.position.x - ZONES[zi].x, playerGroup.position.z - ZONES[zi].z);
+            if (zd < minZD) { minZD = zd; bestZ = ZONES[zi]; }
+          }
+          state.currentZone = bestZ.name;
+
+          // Tampilkan tombol Istirahat saat di Kampung atau sudah punya Ruko
+          var restBtn = document.getElementById('btn-rest-action');
+          if (state.currentZone === 'Kampung' || state.careerIndex >= 5) {
+            restBtn.classList.remove('hidden');
+          } else {
+            restBtn.classList.add('hidden');
+          }
+
+          // Update hewan berkeliaran
+          for (var ai = 0; ai < animals.length; ai++) {
+            var an = animals[ai];
+            an.timer -= dt;
+            if (an.timer <= 0) { an.ang = Math.random() * Math.PI * 2; an.timer = 2 + Math.random() * 3; }
+            an.mesh.position.x += Math.sin(an.ang) * dt * 1.4;
+            an.mesh.position.z += Math.cos(an.ang) * dt * 1.4;
+            an.mesh.rotation.y = an.ang;
+          }
+
+          // Update cooldown & deteksi interaksi terdekat
+          var closest = null, bestD = 4.6;
+          var px = playerGroup.position.x, pz = playerGroup.position.z;
+
+          for (var si = 0; si < stalls.length; si++) {
+            var sd = Math.hypot(px - stalls[si].mesh.position.x, pz - stalls[si].mesh.position.z);
+            if (sd < 5.5 && sd < bestD + 1.5) { bestD = sd; closest = stalls[si]; }
+          }
+          for (var ri = 0; ri < scraps.length; ri++) {
+            var sc = scraps[ri];
+            if (!sc.active) {
+              sc.respawn -= dt;
+              if (sc.respawn <= 0) { sc.active = true; sc.mesh.visible = true; }
+              continue;
+            }
+            var rdist = Math.hypot(px - sc.mesh.position.x, pz - sc.mesh.position.z);
+            if (rdist < bestD) { bestD = rdist; closest = sc; }
+          }
+          for (var ni = 0; ni < npcs.length; ni++) {
+            var npc = npcs[ni];
+            if (npc.cooldown > 0) npc.cooldown -= dt;
+            else {
+              var nd = Math.hypot(px - npc.mesh.position.x, pz - npc.mesh.position.z);
+              if (nd < bestD) { bestD = nd; closest = npc; }
+            }
+          }
+          for (var pi = 0; pi < premans.length; pi++) {
+            var prm = premans[pi];
+            if (prm.cooldown > 0) prm.cooldown -= dt;
+            else {
+              var pd = Math.hypot(px - prm.mesh.position.x, pz - prm.mesh.position.z);
+              if (pd < bestD) { bestD = pd; closest = prm; }
+            }
+          }
+
+          state.nearbyTarget = closest;
+          var pBox = document.getElementById('prompt-box');
+          var pTxt = document.getElementById('prompt-text');
+          var sideBtn = document.getElementById('btn-side-action');
+          var aIcon = document.getElementById('btn-action-icon');
+          var aLabel = document.getElementById('btn-action-label');
+
+          if (closest) {
+            pBox.classList.remove('hidden');
+            if (closest.type === 'pasar') {
+              pTxt.textContent = '🛒 Pasar Grosir (Restock / Kasbon / Jual Rongsok)';
+              aIcon.textContent = '🛒'; aLabel.textContent = 'Pasar';
+              sideBtn.classList.remove('hidden'); sideBtn.textContent = 'Bantu (+12rb)';
+            } else if (closest.type === 'food') {
+              pTxt.textContent = closest.icon + ' ' + closest.name + ' (' + formatRp(closest.cost) + ')';
+              aIcon.textContent = closest.icon; aLabel.textContent = 'Makan';
+              sideBtn.classList.remove('hidden'); sideBtn.textContent = 'Bantu (+12rb)';
+            } else if (closest.type === 'scrap') {
+              pTxt.textContent = '♻️ Pungut ' + closest.name;
+              aIcon.textContent = '♻️'; aLabel.textContent = 'Mulung';
+              sideBtn.classList.add('hidden');
+            } else {
+              // Preman menyamar tampak seperti warga biasa sebelum berinteraksi
+              pTxt.textContent = '☕ Tawarkan Kopi ke Warga';
+              aIcon.textContent = '☕'; aLabel.textContent = 'Tawarkan';
+              sideBtn.classList.add('hidden');
+            }
+          } else {
+            pBox.classList.add('hidden');
+            sideBtn.classList.add('hidden');
+            aIcon.textContent = '☕'; aLabel.textContent = 'Aksi';
+          }
+
+          updateHUD();
+        }
+
+        // Update posisi kamera orbit halus
+        var cx = playerGroup.position.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist;
+        var cy = playerGroup.position.y + 1.4 + Math.sin(camPitch) * camDist;
+        var cz = playerGroup.position.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist;
+        camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.14);
+        camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.3, playerGroup.position.z);
+
+        renderer.render(scene, camera);
+      }
+
+      // --- BOOT ---
+      try {
+        initWorld();
+        requestAnimationFrame(animate);
+      } catch (err) {
+        showFatalError('Gagal menginisialisasi dunia 3D: ' + err.message);
+      }
+    })();
+  </script>
+</body>
+</html>
