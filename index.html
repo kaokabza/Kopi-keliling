@@ -60,20 +60,31 @@
       <h1 class="text-2xl font-black text-amber-950 leading-tight">Pedagang Kopi Keliling</h1>
       <p class="text-xs font-extrabold tracking-widest uppercase text-amber-700 mt-0.5 mb-3">The Adventure</p>
       <p class="text-xs text-amber-950/80 leading-relaxed mb-5">
-        Jelajahi Kampung, Pasar, Area Jajanan, Kota, dan Tempat Misterius dalam siklus siang-malam &amp; cuaca dinamis. Istirahat di bangku taman, hati-hati saat hujan karena lapar lebih cepat, dan waspadai preman yang menyamar!
+        Jelajahi Kampung, Pasar, Area Jajanan, Kota, Taman Kota, Perumahan, Sawah, dan Tempat Misterius dalam siklus siang-malam &amp; cuaca dinamis. Istirahat di bangku taman, hati-hati saat hujan karena lapar lebih cepat, dan waspadai preman yang menyamar!
       </p>
       <div class="grid grid-cols-3 gap-2 mb-5 text-[10px] font-bold text-amber-950">
         <div class="bg-amber-500/15 rounded-xl p-2">🕹️ WASD / Joystick</div>
         <div class="bg-amber-500/15 rounded-xl p-2">🪑 Bangku Taman</div>
         <div class="bg-amber-500/15 rounded-xl p-2">🌧️ Siang/Malam</div>
       </div>
-      <button
-        id="btn-start"
-        type="button"
-        style="pointer-events: auto;"
-        class="btn-action w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-700 to-orange-600 text-white font-black text-base shadow-lg shadow-amber-900/30 cursor-pointer">
-        Mulai Jualan (PLAY)
-      </button>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <button
+          id="btn-start"
+          type="button"
+          style="pointer-events: auto;"
+          class="btn-action flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-amber-700 to-orange-600 text-white font-black text-sm shadow-lg shadow-amber-900/30 cursor-pointer">
+          Mulai Jualan (PLAY)
+        </button>
+        <button
+          id="btn-continue-save"
+          type="button"
+          onclick="window.startFromSave(event)"
+          style="pointer-events: auto;"
+          class="hidden btn-action flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-700 to-teal-600 text-white font-black text-sm shadow-lg shadow-emerald-950/25 cursor-pointer">
+          ▶️ Lanjutkan Save
+        </button>
+      </div>
+      <p id="start-save-info" class="hidden text-[10px] font-bold text-amber-900/75 mt-2"></p>
     </div>
   </div>
 
@@ -186,7 +197,7 @@
   </div>
 
   <!-- Modal Konfrontasi Preman -->
-  <div id="preman-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
+  <div id="preman-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm">
     <div class="w-full max-w-sm glass rounded-3xl p-5 shadow-2xl">
       <div class="flex items-center gap-3 mb-2">
         <div id="prm-icon" class="w-12 h-12 rounded-2xl bg-rose-500/20 flex items-center justify-center text-2xl">😠</div>
@@ -201,7 +212,7 @@
   </div>
 
   <!-- Modal Pasar (Restock / Kasbon / Jual Rongsok / Kerja) -->
-  <div id="pasar-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
+  <div id="pasar-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm">
     <div class="w-full max-w-sm glass rounded-3xl p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-sm font-black text-amber-950">🛒 Pasar Grosir</h3>
@@ -233,7 +244,7 @@
   </div>
 
   <!-- Modal Upgrade Karir -->
-  <div id="upgrade-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
+  <div id="upgrade-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm">
     <div class="w-full max-w-sm glass rounded-3xl p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-sm font-black text-amber-950">⬆️ Upgrade Karir &amp; Kendaraan</h3>
@@ -244,24 +255,23 @@
   </div>
 
   <!-- Modal Teleport Zona -->
-  <div id="zone-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
+  <div id="zone-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm">
     <div class="w-full max-w-sm glass rounded-3xl p-5 shadow-2xl">
       <div class="flex items-center justify-between mb-3">
         <h3 class="text-sm font-black text-amber-950">🧭 Pilih Zona</h3>
         <button type="button" onclick="window.closeZoneModal()" class="text-xs font-black text-amber-900/70 px-2 py-1 cursor-pointer">✕</button>
       </div>
-      <div id="zone-list" class="grid grid-cols-1 gap-2"></div>
+      <div id="zone-list" class="grid grid-cols-1 gap-2 max-h-[62vh] overflow-y-auto pr-1"></div>
     </div>
   </div>
 
   <!-- Modal Mini-Game Bantu Lapak (Timing Bar) -->
-  <div id="minigame-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-xs">
+  <div id="minigame-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/60 p-4 backdrop-blur-sm">
     <div class="w-full max-w-sm glass rounded-3xl p-5 shadow-2xl text-center">
       <div class="text-3xl mb-1">🧰</div>
       <h3 class="text-sm font-black text-amber-950">Bantu Lapak: <span id="mg-place">Pasar</span></h3>
       <p class="text-[11px] text-amber-950/80 mt-1 mb-4">Tekan <b>STOP!</b> tepat saat jarum berada di <b>zona hijau</b> tengah untuk bayaran penuh <b>Rp 12.000</b>!</p>
 
-      <!-- Timing Bar Horizontal -->
       <div class="relative w-full h-7 rounded-full bg-rose-500/80 border-2 border-amber-950/20 overflow-hidden shadow-inner mb-4">
         <div class="absolute inset-y-0 left-[22%] w-[56%] bg-amber-400"></div>
         <div class="absolute inset-y-0 left-[40%] w-[20%] bg-emerald-500"></div>
@@ -304,10 +314,39 @@
         <button type="button" onclick="window.resumeGame()" class="btn-action w-full py-3 rounded-2xl bg-gradient-to-r from-amber-700 to-orange-600 text-white font-black text-sm shadow-lg cursor-pointer">
           ▶️ Lanjutkan (Resume)
         </button>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" onclick="window.manualSaveGame()" class="btn-action py-2 rounded-xl bg-emerald-700 text-white font-extrabold text-[10px] cursor-pointer">
+            💾 Simpan
+          </button>
+          <button type="button" onclick="window.manualLoadGame()" class="btn-action py-2 rounded-xl bg-sky-700 text-white font-extrabold text-[10px] cursor-pointer">
+            📂 Muat Save
+          </button>
+          <button type="button" onclick="window.resetSaveGame()" class="btn-action py-2 rounded-xl bg-rose-700 text-white font-extrabold text-[10px] cursor-pointer">
+            🗑️ Reset Save
+          </button>
+        </div>
         <button type="button" onclick="location.reload()" class="btn-action w-full py-2.5 rounded-2xl bg-stone-700 text-white font-extrabold text-xs cursor-pointer">
           🔄 Mulai Ulang
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal Pingsan ke Puskesmas -->
+  <div id="puskesmas-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-stone-950/70 p-4 backdrop-blur-sm">
+    <div class="w-full max-w-sm glass rounded-3xl p-6 text-center shadow-2xl">
+      <div class="text-5xl mb-2">😵🏥</div>
+      <h3 class="text-lg font-black text-rose-950">Pingsan! Dibawa ke Puskesmas</h3>
+      <p id="pkm-reason" class="text-xs font-bold text-rose-800 mt-1 mb-3"></p>
+      <div class="bg-amber-500/15 rounded-2xl p-3 mb-4 text-left space-y-1.5 text-[11px] font-bold text-amber-950">
+        <div class="flex justify-between"><span>Biaya Puskesmas</span><span class="text-rose-900">Rp 15.000</span></div>
+        <div class="flex justify-between"><span>Dibayar dari uangmu</span><span id="pkm-paid" class="text-amber-950">Rp 0</span></div>
+        <div id="pkm-help-wrap" class="hidden flex justify-between text-emerald-900"><span>Dibantu warga sekitar</span><span id="pkm-help">Rp 0</span></div>
+      </div>
+      <p id="pkm-note" class="text-[11px] text-amber-950/85 leading-relaxed mb-4"></p>
+      <button type="button" onclick="window.closePuskesmasModal()" class="btn-action w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-700 to-teal-600 text-white font-black text-sm shadow-lg cursor-pointer">
+        Bangun &amp; Lanjut Jualan (65% ⚡/🍜)
+      </button>
     </div>
   </div>
 
@@ -377,6 +416,9 @@
         { name: 'Pasar',            icon: '🛒', x: -55, z: 0 },
         { name: 'Area Jajanan',     icon: '🍜', x: 55,  z: 4 },
         { name: 'Kota',             icon: '🏙️', x: 0,   z: -90 },
+        { name: 'Taman Kota',       icon: '🌳', x: 0,   z: 105 },
+        { name: 'Perumahan',        icon: '🏘️', x: 95,  z: 85 },
+        { name: 'Sawah',            icon: '🌾', x: -95, z: 85 },
         { name: 'Tempat Misterius', icon: '🌫️', x: -75, z: -95 }
       ];
 
@@ -399,13 +441,17 @@
       ];
 
       var MARKET_MOODS = [
-        { id: 'sepi',   label: '🥶 Sepi',    chance: 0.25, cls: 'bg-sky-500/20 text-sky-950' },
+        { id: 'sepi',   label: '🥶 Sepi',      chance: 0.25, cls: 'bg-sky-500/20 text-sky-950' },
         { id: 'agak',   label: '😐 Agak Sepi', chance: 0.40, cls: 'bg-stone-500/20 text-stone-900' },
-        { id: 'normal', label: '🌤️ Normal',  chance: 0.60, cls: 'bg-amber-500/20 text-amber-950' },
-        { id: 'gacor',  label: '🔥 Gacor!',  chance: 0.85, cls: 'bg-emerald-500/25 text-emerald-950' }
+        { id: 'normal', label: '🌤️ Normal',    chance: 0.60, cls: 'bg-amber-500/20 text-amber-950' },
+        { id: 'gacor',  label: '🔥 Gacor!',    chance: 0.85, cls: 'bg-emerald-500/25 text-emerald-950' }
       ];
 
       // --- STATE UTAMA ---
+      var SAVE_KEY = 'kopi_keliling_save_v1';
+      var autoSaveTimer = 0;
+      var pendingLoadSave = false;
+
       var state = {
         started: false,
         paused: false,
@@ -429,7 +475,8 @@
         weatherTimer: 48,
         isSitting: false,
         sittingBench: null,
-        preSitPos: null
+        preSitPos: null,
+        isFainted: false
       };
 
       function formatRp(n) {
@@ -452,6 +499,166 @@
         box.appendChild(div);
         setTimeout(function () { if (div.parentNode) div.parentNode.removeChild(div); }, 2800);
       }
+
+      // --- SISTEM SAVE / LOAD (LOCALSTORAGE) ---
+      function readSaveData() {
+        try {
+          var raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) return null;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return null;
+          return parsed;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function saveGameState(silent) {
+        try {
+          var data = {
+            money: state.money,
+            stock: state.stock,
+            debt: state.debt,
+            scrapCount: state.scrapCount,
+            stamina: state.stamina,
+            hunger: state.hunger,
+            careerIndex: state.careerIndex,
+            currentZone: state.currentZone,
+            playerPos: playerGroup ? { x: Number(playerGroup.position.x.toFixed(2)), z: Number(playerGroup.position.z.toFixed(2)) } : { x: 0, z: 45 },
+            gameHour: state.gameHour,
+            weather: state.weather,
+            marketMoodIndex: state.marketMoodIndex,
+            savedAt: Date.now()
+          };
+          localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+          refreshStartScreenSaveButton();
+          if (!silent) {
+            showToast('💾 Progress game berhasil disimpan!', 'bg-emerald-800/95');
+          }
+          return true;
+        } catch (e) {
+          if (!silent) {
+            showToast('Gagal menyimpan game di browser.', 'bg-rose-800/95');
+          }
+          return false;
+        }
+      }
+
+      function loadGameState(silent) {
+        var data = readSaveData();
+        if (!data) {
+          if (!silent) showToast('Belum ada data save tersimpan.', 'bg-stone-800/95');
+          return false;
+        }
+        try {
+          if (state.isSitting) window.standUpFromBench();
+          state.money = typeof data.money === 'number' ? data.money : state.money;
+          state.stock = typeof data.stock === 'number' ? data.stock : state.stock;
+          state.debt = typeof data.debt === 'number' ? data.debt : 0;
+          state.scrapCount = typeof data.scrapCount === 'number' ? data.scrapCount : 0;
+          state.stamina = typeof data.stamina === 'number' ? Math.max(1, Math.min(100, data.stamina)) : 100;
+          state.hunger = typeof data.hunger === 'number' ? Math.max(1, Math.min(100, data.hunger)) : 100;
+          state.careerIndex = typeof data.careerIndex === 'number' ? Math.max(0, Math.min(CAREERS.length - 1, data.careerIndex)) : 0;
+          state.currentZone = data.currentZone || 'Kampung';
+          state.gameHour = typeof data.gameHour === 'number' ? (data.gameHour % 24) : 8.5;
+          state.weather = data.weather === 'rain' ? 'rain' : 'clear';
+          state.marketMoodIndex = typeof data.marketMoodIndex === 'number' ? Math.max(0, Math.min(MARKET_MOODS.length - 1, data.marketMoodIndex)) : 2;
+          state.isFainted = false;
+          if (playerGroup && data.playerPos && typeof data.playerPos.x === 'number' && typeof data.playerPos.z === 'number') {
+            playerGroup.position.set(
+              Math.max(-175, Math.min(175, data.playerPos.x)),
+              0,
+              Math.max(-175, Math.min(175, data.playerPos.z))
+            );
+          }
+          rebuildPlayerRig();
+          updateHUD();
+          var pauseModal = document.getElementById('pause-modal');
+          if (pauseModal && !pauseModal.classList.contains('hidden')) {
+            document.getElementById('pause-money').textContent = formatRp(state.money);
+            document.getElementById('pause-stock').textContent = state.stock + ' cup';
+            document.getElementById('pause-zone').textContent = state.currentZone;
+          }
+          if (!silent) showToast('📂 Save berhasil dimuat!', 'bg-sky-800/95');
+          return true;
+        } catch (e) {
+          if (!silent) showToast('Data save rusak / gagal dimuat.', 'bg-rose-800/95');
+          return false;
+        }
+      }
+
+      function refreshStartScreenSaveButton() {
+        var data = readSaveData();
+        var btn = document.getElementById('btn-continue-save');
+        var info = document.getElementById('start-save-info');
+        if (!btn || !info) return;
+        if (data) {
+          btn.classList.remove('hidden');
+          info.classList.remove('hidden');
+          var t = data.savedAt ? new Date(data.savedAt).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '-';
+          info.textContent = 'Save terakhir: ' + formatRp(data.money || 0) + ' • ' + (data.currentZone || 'Kampung') + ' (' + t + ')';
+        } else {
+          btn.classList.add('hidden');
+          info.classList.add('hidden');
+        }
+      }
+
+      window.manualSaveGame = function () { saveGameState(false); };
+      window.manualLoadGame = function () { loadGameState(false); };
+      window.resetSaveGame = function () {
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+        refreshStartScreenSaveButton();
+        showToast('🗑️ Data save di browser telah dihapus.', 'bg-rose-800/95');
+      };
+      window.startFromSave = function (ev) {
+        pendingLoadSave = true;
+        window.startGame(ev);
+      };
+
+      // --- EVENT PINGSAN KE PUSKESMAS ---
+      function triggerFaintToPuskesmas(reasonText) {
+        if (state.isFainted) return;
+        state.isFainted = true;
+        state.pausedByModal = true;
+        if (state.isSitting) window.standUpFromBench();
+
+        playerGroup.position.set(-16, 0, 52);
+        playerGroup.rotation.y = Math.PI / 2;
+        state.currentZone = 'Kampung';
+
+        var fee = 15000;
+        var paid = Math.min(state.money, fee);
+        var helped = fee - paid;
+        state.money = Math.max(0, state.money - paid);
+
+        state.stamina = 65;
+        state.hunger = 65;
+
+        document.getElementById('pkm-reason').textContent = reasonText;
+        document.getElementById('pkm-paid').textContent = formatRp(paid);
+
+        var helpWrap = document.getElementById('pkm-help-wrap');
+        var noteEl = document.getElementById('pkm-note');
+        if (helped > 0) {
+          helpWrap.classList.remove('hidden');
+          document.getElementById('pkm-help').textContent = formatRp(helped);
+          noteEl.textContent = 'Uang kurang, sisanya dibantu warga sekitar! Stamina & laparmu dipulihkan ke 65% di Puskesmas Kampung.';
+        } else {
+          helpWrap.classList.add('hidden');
+          noteEl.textContent = 'Kamu dirawat di Puskesmas Kampung hingga siuman. Biaya Rp 15.000 dipotong dari uangmu. Stamina & laparmu dipulihkan ke 65%.';
+        }
+
+        document.getElementById('puskesmas-modal').classList.remove('hidden');
+        updateHUD();
+        saveGameState(true);
+      }
+
+      window.closePuskesmasModal = function () {
+        document.getElementById('puskesmas-modal').classList.add('hidden');
+        state.isFainted = false;
+        state.pausedByModal = false;
+        showToast('Siuman di Puskesmas Kampung. Jaga stamina & makan ya! 💚', 'bg-emerald-800/95');
+      };
 
       function rollMarketMood(notify) {
         state.marketMoodIndex = Math.floor(Math.random() * MARKET_MOODS.length);
@@ -632,7 +839,7 @@
         }
       }
 
-      // --- MODEL 3D KUCING & AYAM (BUKAN KOTAK) ---
+      // --- MODEL 3D KUCING & AYAM ---
       function createCatModel(colorHex) {
         var g = new THREE.Group();
         var furMat = new THREE.MeshStandardMaterial({ color: colorHex || 0xf59e0b, roughness: 0.8 });
@@ -705,7 +912,7 @@
         return g;
       }
 
-      // --- RUMAH WARGA KAMPUNG ---
+      // --- RUMAH WARGA / PERUMAHAN ---
       function createVillageHouse(x, z, rotY, wallColor, roofColor) {
         var hg = new THREE.Group();
         var wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.88 });
@@ -880,9 +1087,9 @@
       function initWorld() {
         scene = new THREE.Scene();
         scene.background = new THREE.Color(0xecc9a3);
-        scene.fog = new THREE.FogExp2(0xecc9a3, 0.008);
+        scene.fog = new THREE.FogExp2(0xecc9a3, 0.0068);
 
-        camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 260);
+        camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 300);
 
         renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -895,38 +1102,46 @@
         sunLight.position.set(35, 55, 25);
         scene.add(sunLight);
 
-        // Tanah luas
+        // Tanah diperluas (680x680)
         var ground = new THREE.Mesh(
-          new THREE.PlaneGeometry(520, 520),
+          new THREE.PlaneGeometry(680, 680),
           new THREE.MeshStandardMaterial({ color: 0x829f69, roughness: 0.95 })
         );
         ground.rotation.x = -Math.PI / 2;
         scene.add(ground);
 
-        // Jalan utama aspal
+        // --- PERBAIKAN 1: Jalan Raya Utara-Selatan berhenti di z = 96 sebelum Taman Kota ---
         var roadMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9 });
-        var roadNS = new THREE.Mesh(new THREE.PlaneGeometry(10, 280), roadMat);
+        var roadNS = new THREE.Mesh(new THREE.PlaneGeometry(10, 276), roadMat); // z = -180 .. 96
         roadNS.rotation.x = -Math.PI / 2;
-        roadNS.position.y = 0.01;
-        var roadEW = new THREE.Mesh(new THREE.PlaneGeometry(240, 10), roadMat);
+        roadNS.position.set(0, 0.01, -42);
+        var roadEW = new THREE.Mesh(new THREE.PlaneGeometry(340, 10), roadMat);
         roadEW.rotation.x = -Math.PI / 2;
         roadEW.position.y = 0.01;
         scene.add(roadNS, roadEW);
 
-        // Trotoar di kedua sisi jalan Utara-Selatan & Timur-Barat
+        // Trotoar Utara-Selatan berhenti di z = 96
         var swMat = new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.92 });
-        var swNSL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 280), swMat);
-        swNSL.position.set(-6.2, 0, 0);
-        var swNSR = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 280), swMat);
-        swNSR.position.set(6.2, 0, 0);
-        var swEWN = new THREE.Mesh(new THREE.BoxGeometry(240, 0.16, 2.4), swMat);
+        var swNSL = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 276), swMat);
+        swNSL.position.set(-6.2, 0, -42);
+        var swNSR = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.16, 276), swMat);
+        swNSR.position.set(6.2, 0, -42);
+        var swEWN = new THREE.Mesh(new THREE.BoxGeometry(340, 0.16, 2.4), swMat);
         swEWN.position.set(0, 0, -6.2);
-        var swEWS = new THREE.Mesh(new THREE.BoxGeometry(240, 0.16, 2.4), swMat);
+        var swEWS = new THREE.Mesh(new THREE.BoxGeometry(340, 0.16, 2.4), swMat);
         swEWS.position.set(0, 0, 6.2);
         scene.add(swNSL, swNSR, swEWN, swEWS);
 
+        // Jalur batu pejalan kaki menghubungkan ujung jalan (z = 96) ke plaza Taman Kota (0, 120)
+        var parkPath = new THREE.Mesh(
+          new THREE.BoxGeometry(7.2, 0.08, 12),
+          new THREE.MeshStandardMaterial({ color: 0xcbc6be, roughness: 0.92 })
+        );
+        parkPath.position.set(0, 0.04, 101);
+        scene.add(parkPath);
+
         // Lampu Jalan
-        [-105, -75, -45, -15, 15, 45, 75].forEach(function (lz) {
+        [-135, -105, -75, -45, -15, 15, 45, 75].forEach(function (lz) {
           createStreetLight(-6.9, lz);
           createStreetLight(6.9, lz);
         });
@@ -952,10 +1167,13 @@
         var trunkMat = new THREE.MeshStandardMaterial({ color: 0x6b4423, roughness: 0.95 });
         var leafGeo = new THREE.DodecahedronGeometry(1.75, 0);
         var leafMat = new THREE.MeshStandardMaterial({ color: 0x4d7c4f, roughness: 0.9 });
-        for (var i = 0; i < 64; i++) {
-          var tx = (Math.random() - 0.5) * 260;
-          var tz = (Math.random() - 0.5) * 260;
-          if (Math.abs(tx) < 22 || Math.abs(tz) < 16) continue;
+        for (var i = 0; i < 72; i++) {
+          var tx = (Math.random() - 0.5) * 320;
+          var tz = (Math.random() - 0.5) * 320;
+          if (Math.abs(tx) < 24 || Math.abs(tz) < 18) continue;
+          if (Math.hypot(tx - 0, tz - 120) < 28) continue;
+          if (tx > 4 && tx < 130 && tz > 55 && tz < 115) continue;
+          if (tx < -60 && tx > -130 && tz > 50 && tz < 120) continue;
           var tr = new THREE.Mesh(trunkGeo, trunkMat);
           tr.position.set(tx, 1.1, tz);
           var lf = new THREE.Mesh(leafGeo, leafMat);
@@ -984,6 +1202,193 @@
           pillar.position.set(-75 + Math.cos(ang) * 7, 2.5, -95 + Math.sin(ang) * 7);
           scene.add(pillar);
         }
+
+        // --- DISTRIK BARU 1: TAMAN KOTA (0, 120) ---
+        var parkPlaza = new THREE.Mesh(
+          new THREE.CircleGeometry(24, 28),
+          new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.9 })
+        );
+        parkPlaza.rotation.x = -Math.PI / 2;
+        parkPlaza.position.set(0, 0.025, 120);
+        scene.add(parkPlaza);
+
+        var parkGrassRing = new THREE.Mesh(
+          new THREE.RingGeometry(16, 23, 28),
+          new THREE.MeshStandardMaterial({ color: 0x6ea062, roughness: 0.92 })
+        );
+        parkGrassRing.rotation.x = -Math.PI / 2;
+        parkGrassRing.position.set(0, 0.03, 120);
+        scene.add(parkGrassRing);
+
+        // Air Mancur Batu di tengah Taman Kota
+        var stoneMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.8 });
+        var fBasin = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.8, 0.78, 16), stoneMat);
+        fBasin.position.set(0, 0.39, 120);
+        var fWater = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 3.8, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2, metalness: 0.2 }));
+        fWater.position.set(0, 0.74, 120);
+        var fPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.85, 2.3, 12), stoneMat);
+        fPillar.position.set(0, 1.35, 120);
+        var fTop = new THREE.Mesh(new THREE.SphereGeometry(0.82, 12, 10), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.2 }));
+        fTop.position.set(0, 2.6, 120);
+        scene.add(fBasin, fWater, fPillar, fTop);
+
+        // Petak Bunga Warna-warni Taman Kota
+        var flowerColors = [0xec4899, 0xfacc15, 0xef4444, 0xa855f7];
+        for (var fi = 0; fi < 4; fi++) {
+          var fang = (fi / 4) * Math.PI * 2 + Math.PI / 4;
+          var fx = Math.cos(fang) * 11;
+          var fz = 120 + Math.sin(fang) * 11;
+          var bed = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.35, 2.2), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 }));
+          bed.position.set(fx, 0.17, fz);
+          bed.rotation.y = -fang;
+          var bloom = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.35, 1.8), new THREE.MeshStandardMaterial({ color: flowerColors[fi], roughness: 0.85 }));
+          bloom.position.set(fx, 0.48, fz);
+          bloom.rotation.y = -fang;
+          scene.add(bed, bloom);
+        }
+        createParkBench(-9, 120, Math.PI / 2);
+        createParkBench(9, 120, -Math.PI / 2);
+        createParkBench(0, 129, Math.PI);
+        createStreetLight(-12, 108);
+        createStreetLight(12, 132);
+
+        // --- PERBAIKAN 2: PERUMAHAN (95, 85) terhubung ke jalan raya (x = 5..124) dengan paving & gapura ---
+        var pavingCanvas = document.createElement('canvas');
+        pavingCanvas.width = 128;
+        pavingCanvas.height = 128;
+        var pCtx = pavingCanvas.getContext('2d');
+        pCtx.fillStyle = '#c8b8a6';
+        pCtx.fillRect(0, 0, 128, 128);
+        pCtx.strokeStyle = '#9e8c78';
+        pCtx.lineWidth = 3;
+        for (var py = 0; py < 128; py += 32) {
+          var offsetX = (py / 32) % 2 === 0 ? 0 : 16;
+          for (var pxP = -16; pxP < 144; pxP += 32) {
+            pCtx.fillStyle = ((pxP + py) / 32) % 2 === 0 ? '#d2c2b0' : '#beae9c';
+            pCtx.fillRect(pxP + offsetX + 2, py + 2, 28, 28);
+            pCtx.strokeRect(pxP + offsetX, py, 32, 32);
+          }
+        }
+        var pavingTex = new THREE.CanvasTexture(pavingCanvas);
+        pavingTex.wrapS = THREE.RepeatWrapping;
+        pavingTex.wrapT = THREE.RepeatWrapping;
+        pavingTex.repeat.set(16, 1.5);
+
+        var perumRoad = new THREE.Mesh(
+          new THREE.PlaneGeometry(119, 8),
+          new THREE.MeshStandardMaterial({ map: pavingTex, roughness: 0.92 })
+        );
+        perumRoad.rotation.x = -Math.PI / 2;
+        perumRoad.position.set(64.5, 0.02, 85);
+        scene.add(perumRoad);
+
+        var curbMat = new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.85 });
+        var curbN = new THREE.Mesh(new THREE.BoxGeometry(119, 0.16, 0.5), curbMat);
+        curbN.position.set(64.5, 0.08, 80.75);
+        var curbS = new THREE.Mesh(new THREE.BoxGeometry(119, 0.16, 0.5), curbMat);
+        curbS.position.set(64.5, 0.08, 89.25);
+        scene.add(curbN, curbS);
+
+        // Gapura Masuk "PERUMAHAN" dua sisi di (14, 85)
+        var gapura = new THREE.Group();
+        var gPillarMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.7 });
+        var gTrimMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.75 });
+        var gPillarL = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.8, 1.1), gPillarMat);
+        gPillarL.position.set(0, 2.4, -4.6);
+        var gPillarR = new THREE.Mesh(new THREE.BoxGeometry(1.1, 4.8, 1.1), gPillarMat);
+        gPillarR.position.set(0, 2.4, 4.6);
+        var gBeam = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.15, 10.6), gPillarMat);
+        gBeam.position.set(0, 5.1, 0);
+        var gRoof = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.35, 11.4), gTrimMat);
+        gRoof.position.set(0, 5.82, 0);
+        gapura.add(gPillarL, gPillarR, gBeam, gRoof);
+
+        var signCanvas = document.createElement('canvas');
+        signCanvas.width = 512;
+        signCanvas.height = 96;
+        var sCtx = signCanvas.getContext('2d');
+        sCtx.fillStyle = '#0f766e';
+        sCtx.fillRect(0, 0, 512, 96);
+        sCtx.strokeStyle = '#fef3c7';
+        sCtx.lineWidth = 6;
+        sCtx.strokeRect(8, 8, 496, 80);
+        sCtx.fillStyle = '#fef3c7';
+        sCtx.font = '900 50px Inter, Arial, sans-serif';
+        sCtx.textAlign = 'center';
+        sCtx.textBaseline = 'middle';
+        sCtx.fillText('PERUMAHAN', 256, 50);
+        var signTex = new THREE.CanvasTexture(signCanvas);
+        var signMat = new THREE.MeshBasicMaterial({ map: signTex });
+        var signOut = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 1.2), signMat);
+        signOut.position.set(-0.66, 5.1, 0);
+        signOut.rotation.y = -Math.PI / 2;
+        var signIn = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 1.2), signMat);
+        signIn.position.set(0.66, 5.1, 0);
+        signIn.rotation.y = Math.PI / 2;
+        gapura.add(signOut, signIn);
+
+        gapura.position.set(14, 0, 85);
+        scene.add(gapura);
+
+        var clusterWalls = [0xfef3c7, 0xdbeafe, 0xdcfce7, 0xfce7f3, 0xe0e7ff, 0xffedd5];
+        var clusterRoofs = [0x334155, 0x7c2d12, 0x0f766e];
+        [79, 95, 111].forEach(function (hx, hi) {
+          var yardN = new THREE.Mesh(new THREE.BoxGeometry(10, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0x6ea062, roughness: 0.95 }));
+          yardN.position.set(hx, 0.04, 71);
+          var yardS = new THREE.Mesh(new THREE.BoxGeometry(10, 0.08, 10), new THREE.MeshStandardMaterial({ color: 0x6ea062, roughness: 0.95 }));
+          yardS.position.set(hx, 0.04, 99);
+          scene.add(yardN, yardS);
+          createVillageHouse(hx, 71, 0, clusterWalls[hi % clusterWalls.length], clusterRoofs[hi % clusterRoofs.length]);
+          createVillageHouse(hx, 99, Math.PI, clusterWalls[(hi + 3) % clusterWalls.length], clusterRoofs[(hi + 1) % clusterRoofs.length]);
+        });
+        createStreetLight(87, 80);
+        createStreetLight(103, 90);
+
+        // --- PERBAIKAN 3: SAWAH (-95, 85) bebas z-fighting + batang padi panjang & statis ---
+        var riceMatGreen = new THREE.MeshStandardMaterial({ color: 0x65a30d, roughness: 0.92 });
+        var riceMatGold = new THREE.MeshStandardMaterial({ color: 0xd9b942, roughness: 0.9 });
+        var stalkGreenMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.9 });
+        var stalkGoldMat = new THREE.MeshStandardMaterial({ color: 0xca8a04, roughness: 0.88 });
+        var bundMat = new THREE.MeshStandardMaterial({ color: 0x855a32, roughness: 0.95 });
+        var stalkRowGeo = new THREE.BoxGeometry(14.4, 1.12, 0.55);
+
+        for (var ry = 0; ry < 3; ry++) {
+          for (var rx = 0; rx < 3; rx++) {
+            var pxS = -113 + rx * 18;
+            var pzS = 67 + ry * 18;
+            var isGreen = (rx + ry) % 2 === 0;
+
+            // Bund base: y = 0.04, height = 0.08 -> top = 0.08
+            var bund = new THREE.Mesh(new THREE.BoxGeometry(17.2, 0.08, 17.2), bundMat);
+            bund.position.set(pxS, 0.04, pzS);
+
+            // Rice plot pad: y = 0.14, height = 0.12 -> bottom = 0.08, top = 0.20 (no overlap / zero z-fighting)
+            var pad = new THREE.Mesh(new THREE.BoxGeometry(15.6, 0.12, 15.6), isGreen ? riceMatGreen : riceMatGold);
+            pad.position.set(pxS, 0.14, pzS);
+            scene.add(bund, pad);
+
+            // Barisan batang padi panjang & statis di atas tiap petak (bottom = 0.20)
+            var stalkMat = isGreen ? stalkGreenMat : stalkGoldMat;
+            for (var sr = -5.5; sr <= 5.5; sr += 2.2) {
+              var stalkRow = new THREE.Mesh(stalkRowGeo, stalkMat);
+              stalkRow.position.set(pxS, 0.76, pzS + sr);
+              scene.add(stalkRow);
+            }
+          }
+        }
+
+        // Saung Bambu di pinggir Sawah
+        var saungFloor = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.4, 4.2), new THREE.MeshStandardMaterial({ color: 0xb07d4f, roughness: 0.9 }));
+        saungFloor.position.set(-70, 0.2, 85);
+        var saungRoof = new THREE.Mesh(new THREE.ConeGeometry(3.8, 2.0, 4), new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.95 }));
+        saungRoof.position.set(-70, 3.2, 85);
+        saungRoof.rotation.y = Math.PI / 4;
+        scene.add(saungFloor, saungRoof);
+        [[-1.6, -1.6], [1.6, -1.6], [-1.6, 1.6], [1.6, 1.6]].forEach(function (sp) {
+          var post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.4, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          post.position.set(-70 + sp[0], 1.4, 85 + sp[1]);
+          scene.add(post);
+        });
 
         // Semua lapak di pinggir luar trotoar/jalan raya
         function addStall(type, name, icon, x, z, color, foodCost, foodGain) {
@@ -1043,7 +1448,7 @@
         spawnNpc({ behavior: 'walk', x: -6.1, z: -55, minZ: -95, maxZ: -10, dir: 1,  hideAtNight: true });
         spawnNpc({ behavior: 'walk', x: 6.1,  z: 32,  minZ: 10,  maxZ: 68,  dir: -1, hideAtNight: true });
 
-        // b) NPC Diam Berdiri
+        // b) NPC Diam Berdiri di zona utama & distrik baru
         [
           [-9.5, 28, Math.PI / 2, true],
           [9.5,  44, -Math.PI / 2, false],
@@ -1054,7 +1459,13 @@
           [66,  -9,  Math.PI, true],
           [-9.5, -72, Math.PI / 2, false],
           [9.5,  -84, -Math.PI / 2, true],
-          [-70, -90, 0.5, false]
+          [-70, -90, 0.5, false],
+          [4,   110, Math.PI, false],
+          [-5,  132, 0.4, true],
+          [88,   80, 0, false],
+          [102,  90, Math.PI, true],
+          [-74,  82, 0.8, false],
+          [-84,  88, -0.5, true]
         ].forEach(function (st) {
           spawnNpc({ behavior: 'stand', x: st[0], y: 0, z: st[1], rotY: st[2], hideAtNight: st[3] });
         });
@@ -1070,7 +1481,8 @@
         var scrapMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 });
         [
           [-10.5, 36], [10.5, 52], [-46, 12], [-66, -12],
-          [-72, -92], [-84, -100], [-68, -102], [10, 66], [48, -16], [62, 16]
+          [-72, -92], [-84, -100], [-68, -102], [10, 66], [48, -16], [62, 16],
+          [14, 118], [-14, 124], [84, 86], [106, 84], [-78, 86], [-96, 94]
         ].forEach(function (pos) {
           var m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.45, 8), scrapMat);
           m.position.set(pos[0], 0.22, pos[1]);
@@ -1079,13 +1491,18 @@
           scraps.push({ type: 'scrap', name: 'Botol / Rongsok', icon: '♻️', mesh: m, active: true, respawn: 0 });
         });
 
-        // Kucing & Ayam berkeliaran di Kampung
-        for (var a = 0; a < 6; a++) {
-          var isCat = a % 2 === 0;
+        // Kucing & Ayam berkeliaran di Kampung + Ayam di Sawah
+        for (var a = 0; a < 9; a++) {
+          var isSawahChicken = a >= 6;
+          var isCat = !isSawahChicken && (a % 2 === 0);
           var am = isCat
             ? createCatModel([0xf59e0b, 0x334155, 0xfef3c7][a % 3])
-            : createChickenModel(a % 4 === 1 ? 0xffffff : 0xb45309);
-          am.position.set((Math.random() < 0.5 ? -10 : 10) + (Math.random() - 0.5) * 3, 0, 26 + Math.random() * 34);
+            : createChickenModel(a % 2 === 1 ? 0xffffff : 0xb45309);
+          if (isSawahChicken) {
+            am.position.set(-78 + (Math.random() - 0.5) * 18, 0, 85 + (Math.random() - 0.5) * 18);
+          } else {
+            am.position.set((Math.random() < 0.5 ? -10 : 10) + (Math.random() - 0.5) * 3, 0, 26 + Math.random() * 34);
+          }
           scene.add(am);
           animals.push({ mesh: am, isCat: isCat, ang: Math.random() * Math.PI * 2, timer: 2 + Math.random() * 3, phase: Math.random() * 6 });
         }
@@ -1346,6 +1763,7 @@
           showToast(fleeLoss > 0 ? 'Kabur! Rugi ' + formatRp(fleeLoss) : 'Berhasil kabur dengan selamat!', 'bg-stone-800/95');
         }
         updateHUD();
+        saveGameState(true);
       };
 
       window.drinkOwnCoffee = function () {
@@ -1403,6 +1821,7 @@
           state.hunger = Math.min(100, state.hunger + t.gain);
           state.stamina = Math.min(100, state.stamina + 25);
           updateHUD();
+          saveGameState(true);
           showToast('Makan di ' + t.name + '! Lapar & stamina pulih.', 'bg-emerald-800/95');
         } else if (t.type === 'scrap') {
           t.active = false;
@@ -1412,7 +1831,6 @@
           updateHUD();
           showToast('Dapat 1 barang rongsok! Jual di Pasar.', 'bg-sky-800/95');
         } else if (t.type === 'npc') {
-          // Gacha acak: 2% Boss Preman, 20% Preman Kelas Teri, sisanya warga biasa
           t.cooldown = 16;
           var roll = Math.random();
           if (roll < 0.02) {
@@ -1466,6 +1884,7 @@
         state.money -= cost;
         state.stock += qty;
         updateHUD();
+        saveGameState(true);
         showToast('Restock +' + qty + ' cup kopi!', 'bg-emerald-800/95');
       };
 
@@ -1477,6 +1896,7 @@
         state.stock += 5;
         state.debt += 15000;
         updateHUD();
+        saveGameState(true);
         showToast('Kasbon berhasil: +5 cup kopi (Utang Rp 15.000)', 'bg-amber-900/95');
       };
 
@@ -1489,6 +1909,7 @@
         state.scrapCount = 0;
         document.getElementById('pasar-scrap-val').textContent = '0 brg';
         applySaleRevenue(total, 'Rongsok terjual!');
+        saveGameState(true);
       };
 
       window.doSideJob = function (placeName) {
@@ -1544,6 +1965,7 @@
 
         state.money += reward;
         updateHUD();
+        saveGameState(true);
         showToast('Bantu di ' + mgPlace + ' — ' + label + ' +' + formatRp(reward) + ' (-15⚡)', toastCls);
       };
 
@@ -1569,6 +1991,7 @@
               state.careerIndex = i;
               rebuildPlayerRig();
               updateHUD();
+              saveGameState(true);
               window.closeUpgradeModal();
               showToast('Selamat! Sekarang kamu: ' + c.full, 'bg-amber-800/95');
             };
@@ -1647,9 +2070,16 @@
         state.started = true;
         state.paused = false;
         state.pausedByModal = false;
-        rollMarketMood(false);
-        updateHUD();
-        showToast('Selamat berjualan! Hati-hati ada preman menyamar 👀', 'bg-emerald-800/95');
+        if (pendingLoadSave) {
+          pendingLoadSave = false;
+          var ok = loadGameState(true);
+          updateHUD();
+          showToast(ok ? '▶️ Save dimuat! Lanjutkan jualanmu.' : 'Selamat berjualan! Hati-hati ada preman menyamar 👀', 'bg-emerald-800/95');
+        } else {
+          rollMarketMood(false);
+          updateHUD();
+          showToast('Selamat berjualan! Hati-hati ada preman menyamar 👀', 'bg-emerald-800/95');
+        }
       }
       window.__gameStartHandler = activateGameStart;
       if (window.__gameStartPending) {
@@ -1761,8 +2191,8 @@
 
               var moveX = (rgtX * ix - fwdX * iy);
               var moveZ = (rgtZ * ix - fwdZ * iy);
-              playerGroup.position.x = Math.max(-135, Math.min(135, playerGroup.position.x + moveX * speed * dt));
-              playerGroup.position.z = Math.max(-135, Math.min(135, playerGroup.position.z + moveZ * speed * dt));
+              playerGroup.position.x = Math.max(-175, Math.min(175, playerGroup.position.x + moveX * speed * dt));
+              playerGroup.position.z = Math.max(-175, Math.min(175, playerGroup.position.z + moveZ * speed * dt));
 
               var targetRot = Math.atan2(moveX, moveZ);
               playerGroup.rotation.y = targetRot;
@@ -1776,6 +2206,19 @@
 
           var hungerRate = state.weather === 'rain' ? 0.34 : 0.17;
           state.hunger = Math.max(0, state.hunger - dt * hungerRate);
+
+          // Cek kondisi pingsan (Stamina 0 atau Lapar 0)
+          if (!state.isFainted && (state.stamina <= 0 || state.hunger <= 0)) {
+            var reason = state.stamina <= 0 ? 'Kelelahan (Stamina habis 0%)' : 'Kelaparan (Lapar habis 0%)';
+            triggerFaintToPuskesmas(reason);
+          }
+
+          // Auto-save diam-diam setiap 20 detik
+          autoSaveTimer += dt;
+          if (autoSaveTimer >= 20) {
+            autoSaveTimer = 0;
+            saveGameState(true);
+          }
 
           if (state.careerIndex >= 5) {
             state.passiveTimer += dt;
@@ -1816,16 +2259,17 @@
             }
           }
 
+          // Perbaikan 1: Mobil sumbu Z wrap antara z = -175 dan z = 92 agar tidak menembus Taman Kota
           for (var ci = 0; ci < cars.length; ci++) {
             var c = cars[ci];
             if (c.axis === 'z') {
               c.mesh.position.z += c.dir * c.speed * dt;
-              if (c.dir > 0 && c.mesh.position.z > 136) c.mesh.position.z = -136;
-              if (c.dir < 0 && c.mesh.position.z < -136) c.mesh.position.z = 136;
+              if (c.dir > 0 && c.mesh.position.z > 92) c.mesh.position.z = -175;
+              if (c.dir < 0 && c.mesh.position.z < -175) c.mesh.position.z = 92;
             } else {
               c.mesh.position.x += c.dir * c.speed * dt;
-              if (c.dir > 0 && c.mesh.position.x > 118) c.mesh.position.x = -118;
-              if (c.dir < 0 && c.mesh.position.x < -118) c.mesh.position.x = 118;
+              if (c.dir > 0 && c.mesh.position.x > 165) c.mesh.position.x = -165;
+              if (c.dir < 0 && c.mesh.position.x < -165) c.mesh.position.x = 165;
             }
           }
 
@@ -1935,6 +2379,7 @@
       // --- BOOT ---
       try {
         initWorld();
+        refreshStartScreenSaveButton();
         requestAnimationFrame(animate);
       } catch (err) {
         showFatalError('Gagal menginisialisasi dunia 3D: ' + err.message);
